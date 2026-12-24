@@ -21,7 +21,7 @@ input{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:2px so
 @media(prefers-reduced-motion:reduce){.play #disc{animation:none}}
 #label{font-size:clamp(26px,5vw,60px);font-weight:900;line-height:1.15}#label small{display:block;font-size:.45em;font-weight:500;margin-top:.4em}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
-#answer h2{font-size:clamp(32px,6vw,60px);line-height:1.1;margin:14px 0 4px}#answer p{margin:4px 0;font-size:22px}
+#answer h2{font-size:clamp(32px,6vw,60px);line-height:1.1;margin:14px 0 4px}#aWin{font-weight:900;color:#b3152d}#answer p{margin:4px 0;font-size:22px}
 #teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
 .team{background:var(--card);border-radius:16px;padding:12px}.team input{border-color:transparent;background:none;font-weight:700}
 .team b{font-size:56px;line-height:1.1;display:block;padding-left:10px;font-variant-numeric:tabular-nums}
@@ -39,20 +39,21 @@ input{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:2px so
 <main><p id="msg" role="alert" hidden></p>
 <div id="stage"><div id="yt"></div><div id="cover"><div id="disc"></div><div id="qr" hidden></div><div id="label"></div></div></div>
 <section id="game">
- <div id="answer" hidden><h2 id="aTitle"></h2><p id="aSinger"></p><p id="aAsk"></p></div>
+ <div id="answer" hidden><h2 id="aTitle"></h2><p id="aWin"></p><p id="aSinger"></p><p id="aAsk"></p></div>
  <div class="row"><button id="intro">播前奏（3 分）</button><button id="verse"></button><button id="chorus"></button><button id="stop" class="alt">暫停</button><button id="reveal" class="alt">公布答案</button><button id="next" class="hot">下一首</button></div>
  <div id="teams"></div>
  <div id="room" hidden><p id="roomMsg"></p><ol id="board"></ol></div>
  <div class="row"><button id="addTeam" class="alt">加一隊</button><button id="close" class="alt" hidden>結束多人房間</button><button id="restart" class="alt">重新開始</button></div>
 </section>
 <section id="setup" hidden>
- <p>按「試聽」，聽到主歌開頭時按「記下主歌」，副歌也一樣。前奏固定從頭播，不用設定。沒設時間的歌也會出題，只是要自己按暫停。</p>
+ <p>按「試聽」，聽到主歌開頭時按「記下主歌」，副歌也一樣。前奏固定從頭播，不用設定。標示「時間已設好」的歌可以直接玩。</p>
+ <div class="row"><button id="check">檢查所有影片</button><label class="s"><input id="any" type="checkbox" style="width:24px;min-height:24px"> 沒設時間的歌也出題（要自己按暫停）</label></div><p id="rep" role="status"></p>
  <div class="row"><button id="nextUnset" class="hot">試聽下一首未設定</button><button id="mv">記下主歌（按 1）</button><button id="mc">記下副歌（按 2）</button><strong id="now"></strong></div>
  <div class="row"><label class="s">每段播放 <input id="len" class="t" type="number" min="3" max="60"> 秒</label><button id="add">新增歌曲</button><button id="exp" class="alt">匯出歌單</button><label class="btn alt">匯入歌單<input id="imp" type="file" accept=".json" hidden></label></div>
  <div id="songs"></div>
 </section></main>
 <script src="vendor/firebase-app-compat.js"></script><script src="vendor/firebase-auth-compat.js"></script><script src="vendor/firebase-database-compat.js"></script><script src="vendor/qrcode.js"></script>
-<script src="config.js"></script><script src="common.js"></script>
+<script src="songs.js"></script><script src="config.js"></script><script src="common.js"></script>
 <script>{
 const $=i=>document.getElementById(i),KEY='guess-worship-1';
 const J='約書亞樂團',P='讚美之泉';
@@ -75,13 +76,16 @@ const base=[
 ['為愛而生','',P,'hSYtcWLUcI8'],['以馬內利','',P,'hWSaYRD6118'],['吹起復興的風','',P,'kCVVVIYwFJI'],['從我興起','',P,'341P7cRTFiU'],['一同齊聲宣揚','',P,'bWPXIdHTVe4'],['這是我們的敬拜','',P,'bWOBTBdURZo'],
 ['詩篇二十三篇','','我心旋律','mIogoYw5W_E'],['空谷的回音','','我心旋律','dvtU_zoSmFM'],['最大的是愛','','天韻合唱團','fSEDhfJH8M8'],['哀歌','李卓庭','玻璃海樂團','GK5A8GKAkqQ']
 ].map(([title,singer,group,vid])=>({title,singer,group,vid,v:null,c:null}));
+const N=t=>Common.norm(t),timed=TIMED.map(([title,singer,group,D,v,c,ids])=>({title,singer,group,vid:ids[0],alts:ids,D,v,c}));
+// 把有時間的歌併進歌單；使用者自己標過時間的歌不動
+const merge=a=>{for(const t of timed){const s=a.find(x=>N(x.title)===N(t.title));if(!s)a.push({...t});else if(s.v===null||s.c===null)Object.assign(s,t,{singer:s.singer||t.singer,alts:[...new Set([...t.alts,s.vid].filter(Boolean))]})}return a};
 const asks=['這首歌讓你想起什麼時候？','第一次聽到這首歌是在哪裡？','最近一週，有什麼事讓你想感恩？','找一位還不熟的人，一起唱一句副歌。','如果用一首詩歌形容你這週，會是哪首？'];
-let S={lib:2,songs:base,len:12,teams:[{n:'第一隊',s:0},{n:'第二隊',s:0}]};
+let S={lib:3,any:false,songs:merge(base.map(s=>({...s}))),len:12,teams:[{n:'第一隊',s:0},{n:'第二隊',s:0}]};
 const valid=a=>Array.isArray(a)&&a.length&&a.every(x=>x&&typeof x==='object');
 const num=x=>x===null||x===''||!isFinite(x)||x<0?null:+x;
-const clean=a=>a.map(x=>({title:String(x.title||''),singer:String(x.singer||''),group:String(x.group||''),vid:getId(String(x.vid||'')),v:num(x.v??null),c:num(x.c??null)}));
+const clean=a=>a.map(x=>({title:String(x.title||''),singer:String(x.singer||''),group:String(x.group||''),vid:getId(String(x.vid||'')),v:num(x.v??null),c:num(x.c??null),...(num(x.D??null)?{D:+x.D,alts:(Array.isArray(x.alts)?x.alts:[]).map(i=>getId(String(i))).filter(Boolean)}:{}),...(x.okv?{okv:true}:{}),...(x.bad?{bad:String(x.bad)}:{})}));
 const getId=s=>{s=s.trim();const m=s.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/);return m?m[1]:/^[\w-]{11}$/.test(s)?s:''};
-try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&valid(d.songs)&&valid(d.teams)){S={...d,songs:clean(d.songs)};if(S.lib!==2){S.songs.push(...base.filter(b=>!S.songs.some(s=>s.vid===b.vid)));S.lib=2}}}catch{}
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&valid(d.songs)&&valid(d.teams)){S={...d,songs:clean(d.songs)};if(S.lib!==2){S.songs.push(...base.filter(b=>!S.songs.some(s=>s.vid===b.vid)));}if(S.lib!==3){merge(S.songs);S.lib=3}}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const say=t=>{$('msg').textContent=t;$('msg').hidden=!t};
 let player,ready=false,clip=null,order=[],at=0,phase='idle',setup=false,cur=null;
@@ -89,17 +93,43 @@ let room=null,R={},code='',game=0,me='',dbx=null;
 // --- player
 if(location.protocol==='file:')say('YouTube 不允許直接開檔案播放，請把這個網頁放到網站上再開啟。');
 window.onYouTubeIframeAPIReady=()=>{player=new YT.Player('yt',{playerVars:{rel:0,playsinline:1},events:{
- onReady(){ready=true},
- onStateChange(e){document.body.classList.toggle('play',e.data===1)},
- onError(e){clip=null;say('這部影片無法播放（代碼 '+e.data+'），請到「設定歌曲」換一個連結，或跳下一首。')}}})};
+ onReady(){ready=true;prep()},
+ onStateChange(e){if(probe){if(e.data===1)probe('play');return}document.body.classList.toggle('play',e.data===1)},
+ onError(e){if(probe)return probe('error');clip=null;say('這部影片無法播放（代碼 '+e.data+'），請到「設定歌曲」換一個連結，或跳下一首。')}}})};
 const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';tag.onerror=()=>say('連不上 YouTube，請檢查網路後重新整理。');document.head.append(tag);
-const load=(vid,start,len)=>{if(!ready){say('播放器還沒準備好，請稍等幾秒再按一次。');return false}say('');clip=len?{start,end:start+len,armed:false}:null;player.loadVideoById({videoId:vid,startSeconds:start});return true};
-const halt=()=>{clip=null;if(ready)player.pauseVideo()};
+const load=(vid,start,len)=>{if(!ready){say('播放器還沒準備好，請稍等幾秒再按一次。');return false}stopCheck();say('');clip=len?{start,end:start+len,armed:false}:null;
+ // 已載入的影片用 seekTo 才能準確跳到秒數
+ if(loaded===vid){player.seekTo(start,true);player.playVideo()}else{loaded=vid;player.loadVideoById({videoId:vid,startSeconds:start})}return true};
+let probe=null,loaded='',token=0,prepping=false;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const stopCheck=()=>{token++;prepping=false;if(probe){const f=probe;probe=null;f('stop')}if(ready)player.unMute()};
+// 靜音播一下每個候選影片，找長度和時間資料相符的。回傳 true 可用、false 都不符、null 無法判斷
+async function verify(s){
+ if(!s.D||s.okv)return true;
+ const my=token,seen=[];let unsure=false;
+ for(const id of [...new Set([s.vid,...(s.alts||[])])]){
+  player.mute();loaded=id;
+  const got=await new Promise(done=>{const t=setTimeout(()=>done('timeout'),8000);probe=x=>{clearTimeout(t);done(x)};player.loadVideoById({videoId:id,startSeconds:0})});
+  if(my!==token)return null;
+  if(got==='play'){let d=0;for(let i=0;i<10&&!d;i++){d=player.getDuration();if(!d)await wait(100);if(my!==token)return null}
+   if(d&&Math.abs(d-s.D)<=2){probe=null;player.pauseVideo();player.unMute();s.vid=id;s.okv=true;delete s.bad;save();return true}
+   if(d)seen.push(Math.round(d));else unsure=true}
+  else if(got==='timeout')unsure=true;else seen.push('不能播')}
+ probe=null;player.pauseVideo();player.unMute();
+ if(unsure)return null;
+ s.bad=seen.join('、');save();return false}
+async function prep(){
+ stopCheck();const s=song();if(!ready||setup||!s||phase!=='idle'||!s.D||s.okv)return;
+ prepping=true;draw();const my=token,res=await verify(s);if(my!==token)return;
+ prepping=false;
+ if(res===false){order.splice(at,1);if(!song())push();else keep();draw();return prep()}
+ draw()}
+const halt=()=>{stopCheck();clip=null;if(ready)player.pauseVideo()};
 setInterval(()=>{if(!clip||!ready)return;const t=player.getCurrentTime();if(Math.abs(t-clip.start)<3)clip.armed=true;if(clip.armed&&t>=clip.end)halt()},150);
 // --- game
-const ok=s=>s.vid&&s.title,full=s=>ok(s)&&s.v!==null&&s.c!==null,song=()=>order[at];
+const ok=s=>s.vid&&s.title,full=s=>ok(s)&&s.v!==null&&s.c!==null&&!s.bad,can=s=>full(s)||(S.any&&ok(s)&&!s.bad),song=()=>order[at];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const start=()=>{halt();if(room){order=shuffle(S.songs.filter(ok));at=0;phase='idle';game=Date.now();draw();return push({answers:null,results:null,starts:null})}order=shuffle(S.songs.filter(ok));at=0;phase='idle';draw()};
+const start=()=>{halt();if(room){order=shuffle(S.songs.filter(can));at=0;phase='idle';game=Date.now();draw();return push({answers:null,results:null,starts:null})}order=shuffle(S.songs.filter(can));at=0;phase='idle';draw();prep()};
 const pts=()=>phase==='intro'?3:phase==='verse'?2:phase==='chorus'?1:0;
 const label=(a,b)=>{const s=document.createElement('small');s.textContent=b;$('label').replaceChildren(a,s)};
 function draw(){
@@ -109,18 +139,20 @@ function draw(){
  $('prog').textContent=!setup&&s?`第 ${at+1} 首，共 ${order.length} 首`:'';
  if(!order.length)label('先設定歌曲','按右上角加入歌曲');
  else if(!s)label('全部猜完了！',room?'看看下面的排行榜':(()=>{const m=Math.max(...S.teams.map(t=>t.s));return S.teams.filter(t=>t.s===m).map(t=>t.n).join('、')+' 以 '+m+' 分領先'})());
+ else if(prepping)label('準備歌曲中…','正在核對影片版本');
  else if(phase==='idle')label('準備好了嗎？','先聽前奏');
  else if(phase==='intro')label('前奏','猜對 +3 分');
  else if(phase==='verse')label('主歌','猜對 +2 分');else label('副歌','猜對 +1 分');
- $('intro').disabled=!s||done||phase==='verse'||phase==='chorus'||(s.v!==null&&s.v<3);
+ $('intro').disabled=!s||prepping||done||phase==='verse'||phase==='chorus'||(s.v!==null&&s.v<3);
  $('verse').textContent=(s&&s.v===null?'接著播到主歌':'播主歌')+'（2 分）';$('chorus').textContent=(s&&s.c===null?'接著播到副歌':'播副歌')+'（1 分）';
- $('verse').disabled=!s||done||phase==='chorus';$('chorus').disabled=!s||done;$('reveal').disabled=!s||done;$('stop').disabled=!s;$('next').disabled=!s;
+ $('verse').disabled=!s||prepping||done||phase==='chorus';$('chorus').disabled=!s||prepping||done;$('reveal').disabled=!s||done;$('stop').disabled=!s;$('next').disabled=!s;
  $('answer').hidden=!done;
- if(done&&s){$('aTitle').textContent=s.title;$('aSinger').textContent='主唱：'+(s.singer||'未填寫')+(s.group?'（'+s.group+'）':'');$('aAsk').textContent='聊一聊：'+asks[at%asks.length]}
+ if(done&&s){$('aTitle').textContent=s.title;$('aSinger').textContent=s.singer?'主唱：'+s.singer+(s.group?'（'+s.group+'）':''):'演唱：'+(s.group||'未填寫');$('aAsk').textContent='聊一聊：'+asks[at%asks.length]}
  $('teams').hidden=$('addTeam').hidden=!!room;$('room').hidden=$('close').hidden=!room;$('open').hidden=!!room||setup;
  $('rc').textContent=room?'房間 '+code:'';
  const lobby=!!room&&at===0&&phase==='idle'&&!!s;$('qr').hidden=!lobby;$('disc').hidden=lobby;
  if(lobby)label('掃描加入',`房間號碼 ${code}`);
+ showWin();
  if(room)board();else teams();
 }
 function teams(){
@@ -135,10 +167,10 @@ function teams(){
   x.disabled=S.teams.length<2;x.onclick=()=>{if(t.s&&x.textContent!=='確定？'){x.textContent='確定？';return}S.teams.splice(i,1);save();draw()};
   return d}));
 }
-$('intro').onclick=()=>{const s=song();if(load(s.vid,0,s.v?Math.min(S.len,s.v):S.len)){phase='intro';draw();push()}};
+$('intro').onclick=()=>{const s=song();if(load(s.vid,0,s.v?Math.min(S.len,Math.max(1,s.v-.3)):S.len)){phase='intro';draw();push()}};
 // 沒標時間的段落：從目前位置接著播，不自動停，由主持人按暫停
 const seg=(k,name)=>()=>{const s=song();let go=true;
- if(s[k]!==null)go=load(s.vid,s[k],S.len);
+ if(s[k]!==null)go=load(s.vid,s[k],k==='v'&&s.c>s.v?Math.min(S.len,s.c-s.v):S.len);
  else if(phase==='idle')go=load(s.vid,0);
  else{clip=null;player.playVideo()}
  if(go){phase=name;draw();push()}};
@@ -146,37 +178,45 @@ $('verse').onclick=seg('v','verse');$('chorus').onclick=seg('c','chorus');
 $('stop').onclick=halt;
 $('reveal').onclick=()=>{
  // 沒播過就公布時，先載入這首，避免露出上一首的畫面
- if(phase==='idle'&&ready)player.cueVideoById(song().vid);
+ if(phase==='idle'&&ready&&loaded!==song().vid){loaded=song().vid;player.cueVideoById(loaded)}
  halt();if(room)return grade();phase='done';draw()};
 $('next').onclick=()=>{halt();say('');at++;phase='idle';draw();push()};
 $('restart').onclick=e=>{const b=e.currentTarget;if(b.textContent!=='確定歸零？'){b.textContent='確定歸零？';setTimeout(()=>b.textContent='重新開始',3000);return}b.textContent='重新開始';S.teams.forEach(t=>t.s=0);save();start()};
 $('addTeam').onclick=()=>{S.teams.push({n:'第'+('一二三四五六七八九十'[S.teams.length]||S.teams.length+1)+'隊',s:0});save();draw()};
 // --- setup
 const count=()=>{$('now').textContent=(cur?'正在聽：'+cur.title+'　':'')+`已設好 ${S.songs.filter(full).length} / ${S.songs.length} 首`};
+// 自己改過連結或時間後，就不再比對專輯版長度
+const drop=s=>{delete s.D;delete s.alts;delete s.okv;delete s.bad};
 const rowOf=s=>$('songs').children[S.songs.indexOf(s)];
 function list(){
- $('len').value=S.len;
+ $('len').value=S.len;$('any').checked=!!S.any;
  $('songs').replaceChildren(...S.songs.map((s,i)=>{
   const d=document.createElement('div');d.className='song'+(cur===s?' on':'');
   d.innerHTML='<div class="f"><input placeholder="歌名" aria-label="歌名"><input placeholder="主唱" aria-label="主唱"><input placeholder="團體" aria-label="團體"><input placeholder="YouTube 連結" aria-label="YouTube 連結"></div><div class="row"><button>試聽</button><button class="alt">記下主歌</button><label class="s"><input class="t" type="number" min="0" step="0.5" aria-label="主歌秒數">秒</label><button class="alt">記下副歌</button><label class="s"><input class="t" type="number" min="0" step="0.5" aria-label="副歌秒數">秒</label><button class="alt">刪除</button><strong></strong></div>';
   const [a,b,c,v,tv,tc]=d.querySelectorAll('input'),[play,mv,mc,del]=d.querySelectorAll('button'),st=d.querySelector('strong');
-  const stat=()=>{st.textContent=full(s)?'時間已設好':ok(s)?'可玩，未設時間':'缺歌名或連結';count()};
+  const stat=()=>{st.textContent=s.bad?'影片版本不符，不會出題':full(s)?'時間已設好':ok(s)?'可玩，未設時間':'缺歌名或連結';count()};
   const put=()=>{tv.value=s.v??'';tc.value=s.c??'';stat();save()};
   a.value=s.title;b.value=s.singer;c.value=s.group;v.value=s.vid;put();
   a.oninput=()=>{s.title=a.value.trim();stat();save()};b.oninput=()=>{s.singer=b.value.trim();save()};c.oninput=()=>{s.group=c.value.trim();save()};
-  v.onchange=()=>{const id=getId(v.value);if(id!==s.vid){s.vid=id;s.v=s.c=null;if(cur===s)cur=null}say(id||!v.value?'':'看不懂這個 YouTube 連結，請再貼一次。');put()};
-  tv.onchange=()=>{s.v=num(tv.value);put()};tc.onchange=()=>{s.c=num(tc.value);put()};
+  v.onchange=()=>{const id=getId(v.value);if(id!==s.vid){s.vid=id;s.v=s.c=null;drop(s);if(cur===s)cur=null}say(id||!v.value?'':'看不懂這個 YouTube 連結，請再貼一次。');put()};
+  tv.onchange=()=>{drop(s);s.v=num(tv.value);put()};tc.onchange=()=>{drop(s);s.c=num(tc.value);put()};
   play.onclick=()=>{if(!s.vid)return say('請先貼上 YouTube 連結。');if(load(s.vid,0)){cur=s;document.querySelectorAll('.song').forEach(e=>e.classList.toggle('on',e===d));count();$('stage').scrollIntoView({block:'start'})}};
-  const mark=k=>()=>{if(cur!==s)return say('請先按這首歌的「試聽」。');s[k]=Math.max(0,Math.round((player.getCurrentTime()-.5)*2)/2);put()};
+  const mark=k=>()=>{if(cur!==s)return say('請先按這首歌的「試聽」。');drop(s);s[k]=Math.max(0,Math.round((player.getCurrentTime()-.5)*2)/2);put()};
   mv.onclick=mark('v');mc.onclick=mark('c');
   del.onclick=()=>{if(del.textContent!=='確定刪除？'){del.textContent='確定刪除？';return}if(cur===s){halt();cur=null}S.songs.splice(i,1);save();list()};
   return d}));
 }
+$('any').onchange=()=>{S.any=$('any').checked;save()};
+$('check').onclick=async()=>{
+ if(!ready)return say('播放器還沒準備好，請稍等幾秒再按一次。');
+ halt();cur=null;const my=token,L=S.songs.filter(s=>s.D);L.forEach(s=>{delete s.okv;delete s.bad});let good=0;const bad=[],un=[];
+ for(const [i,s] of L.entries()){$('rep').textContent=`檢查中 ${i+1} / ${L.length}：${s.title}`;const x=await verify(s);if(my!==token){$('rep').textContent='檢查已停止。';return}if(x)good++;else if(x===false)bad.push(`${s.title}（需要 ${Math.round(s.D)} 秒，找到 ${s.bad}）`);else un.push(s.title)}
+ save();list();$('rep').textContent=`${good} 首可以用。`+(bad.length?`版本不符：${bad.join('；')}。`:'')+(un.length?`沒有回應：${un.join('、')}。`:'')};
 $('nextUnset').onclick=()=>{const n=S.songs.length,i=S.songs.indexOf(cur);for(let k=1;k<=n;k++){const s=S.songs[(i+k)%n];if(ok(s)&&!full(s))return rowOf(s).querySelectorAll('button')[0].click()}say('每首歌的時間都設好了。')};
 const quick=n=>()=>cur?rowOf(cur).querySelectorAll('button')[n].click():say('請先按「試聽下一首未設定」。');
 $('mv').onclick=quick(1);$('mc').onclick=quick(2);
 addEventListener('keydown',e=>{if(!setup||e.repeat||/INPUT/.test(e.target.tagName))return;if(e.key==='1')$('mv').click();if(e.key==='2')$('mc').click()});
-$('mode').onclick=()=>{setup=!setup;cur=null;if(setup){halt();list();draw()}else if(room){draw()}else start()};
+$('mode').onclick=()=>{setup=!setup;cur=null;halt();if(setup){list();draw()}else if(room){draw();prep()}else start()};
 $('len').onchange=()=>{S.len=Math.min(60,Math.max(3,+$('len').value||12));$('len').value=S.len;save()};
 $('add').onclick=()=>{S.songs.unshift({title:'',singer:'',group:'',vid:'',v:null,c:null});save();list();$('songs').querySelector('input').focus()};
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S.songs,null,1)],{type:'application/json'}));a.download='詩歌歌單.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
@@ -187,22 +227,27 @@ const keep=()=>{try{room?localStorage.setItem('guess-room',JSON.stringify({code,
 const st=()=>{const s=song(),live=!!PT[phase];return{game,round:at,phase:!s?'end':phase,key:s&&live?`${at}-${phase}`:null,...(s&&phase==='done'?{title:s.title,singer:s.singer,group:s.group}:{})}};
 const fail=()=>say('房間沒有同步成功，請檢查網路後再按一次。');
 function push(extra={}){
- keep();if(!room)return;const x=st(),u={state:x,...extra};
+ keep();if(phase==='idle')prep();if(!room)return;const x=st(),u={state:x,...extra};
  if(x.key&&!R.starts?.[x.key])u['starts/'+x.key]=TS();
  return room.update(u).catch(fail)}
 const right=(t,s)=>Common.norm(t)===Common.norm(s.title);
 const win=(u,ph)=>{const a=R.answers?.[`${at}-${ph}`]?.[u];return{p:PT[ph][1],ph,ms:Math.max(0,a.at-(R.starts?.[`${at}-${ph}`]||a.at))}};
 let busy=false;
+// 這一題所有答對的作答，最早送出的在前
+const hits=()=>{const s=song(),o=[];if(s)for(const ph in PT)for(const [u,a] of Object.entries(R.answers?.[`${at}-${ph}`]||{}))if(R.names?.[u]&&right(a.t,s))o.push({u,ph,at:a.at});return o.sort((a,b)=>a.at-b.at)};
+const hit=()=>!!PT[phase]&&hits().length>0;
+const showWin=()=>{const w=Object.entries(R.results?.[at]||{}).filter(([u])=>R.names?.[u]).map(([u,x])=>`${R.names[u]} +${x.p}`);$('aWin').hidden=!room;$('aWin').textContent=w.length?'答對了！'+w.join('、'):'這題沒有人答對'};
 async function grade(){
- if(busy)return;busy=true;const s=song();$('reveal').disabled=$('next').disabled=true;
+ if(busy)return;busy=true;halt();$('reveal').disabled=$('next').disabled=true;
  try{
   // 先停止收答案，再讀最後的答案，避免漏掉剛送出的
   await room.child('state').update({key:null,phase:'grading'});R=(await room.get()).val()||{};
-  const res={};
-  for(const u in R.names||{})for(const ph in PT){const a=R.answers?.[`${at}-${ph}`]?.[u];if(a&&right(a.t,s)){res[u]=win(u,ph);break}}
+  // 最快答對的人得分，其他人可以由主持人手動加分
+  const res={},f=hits()[0];if(f)res[f.u]=win(f.u,f.ph);
   phase='done';await room.update({state:st(),['results/'+at]:res});keep();
  }catch{fail()}
- busy=false;draw()}
+ busy=false;draw();
+ if(phase!=='done')$('reveal').disabled=$('next').disabled=false}
 function board(){
  const names=R.names||{},n=Object.keys(names).length,live=PT[phase],done=phase==='done';
  const ans=ph=>R.answers?.[`${at}-${ph}`]||{};
@@ -219,15 +264,15 @@ function board(){
 function enter(c){
  code=c;room=dbx.ref('rooms/'+c);
  const q=qrcode(0,'M');q.addData(new URL('play.html?r='+c,location.href).href);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});
- room.on('value',s=>{if(!room||busy)return;R=s.val()||{};if(!setup)board()},()=>{leave();say('這個房間已經不能用了，請重新開一間。')});
+ room.on('value',s=>{if(!room)return;R=s.val()||{};if(busy)return;if(hit())return grade();if(!setup)board();showWin()},()=>{leave();say('這個房間已經不能用了，請重新開一間。')});
 }
 function leave(){if(room)room.off();room=null;R={};code='';keep();at=0;phase='idle';start()}
 $('open').onclick=async()=>{
- if(!S.songs.some(ok))return say('請先加入歌曲。');
+ if(!S.songs.some(can))return say('請先加入歌曲。');
  $('open').disabled=true;$('open').textContent='連線中…';
  try{
   const c=await Common.connect();dbx=c.db;me=c.uid;halt();
-  order=shuffle(S.songs.filter(ok));at=0;phase='idle';game=Date.now();let done=false;
+  order=shuffle(S.songs.filter(can));at=0;phase='idle';game=Date.now();let done=false;
   for(let i=0;i<20&&!done;i++){const n=String(1000+Math.floor(Math.random()*9000));
    try{await dbx.ref('rooms/'+n).set({host:me,at:TS(),state:st()});enter(n);done=true}catch(e){if(!/PERMISSION/i.test(e.code||e.message))throw e}}
   if(!done)throw new Error('開不了房間，請檢查 Firebase 的資料庫規則。');
@@ -240,5 +285,5 @@ start();
 (async()=>{let o;try{o=JSON.parse(localStorage.getItem('guess-room'))}catch{}
  if(!o?.code)return;
  try{const c=await Common.connect();const s=await c.db.ref('rooms/'+o.code).get();if(!s.exists())return;
-  dbx=c.db;me=c.uid;order=o.order.map(v=>S.songs.find(x=>x.vid===v)).filter(Boolean);at=o.at;phase=o.phase;game=o.game;R=s.val();enter(o.code);draw()}catch{}})();
+  dbx=c.db;me=c.uid;order=o.order.map(v=>S.songs.find(x=>x.vid===v||x.alts?.includes(v))).filter(Boolean);at=o.at;phase=o.phase;game=o.game;R=s.val();enter(o.code);draw();prep()}catch{}})();
 }</script></body></html>

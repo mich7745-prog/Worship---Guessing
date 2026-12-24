@@ -37,9 +37,9 @@ function draw(){
  if(!state||state.phase==='idle')return show('準備好了嗎？','歌曲快開始了，請聽喇叭。');
  if(state.phase==='end')return show(`第 ${i+1} 名`,`你總共拿到 ${r[i].p} 分`);
  if(state.phase==='grading')return show('時間到','正在對答案…');
- if(state.phase==='done'){const w=results[state.round]?.[uid];return show(state.title,`主唱：${state.singer||'未填寫'}${state.group?'（'+state.group+'）':''}。${w?'你答對了，+'+w.p+' 分！':'這首沒有得分。'}${place}`)}
+ if(state.phase==='done'){const w=results[state.round]?.[uid];return show(state.title,`${state.singer?'主唱：'+state.singer+(state.group?'（'+state.group+'）':''):'演唱：'+(state.group||'未填寫')}。${w?'你答對了，+'+w.p+' 分！':(n=>n.length?n.join('、')+' 答對了。':'這題沒有人答對。')(Object.keys(results[state.round]||{}).map(u=>names[u]).filter(Boolean))}${place}`)}
  const [n,pt]=L[state.phase]||['',0];
- if(mine[state.key])return show('已送出：'+mine[state.key],'等主持人公布答案，或等下一段再猜一次。');
+ if(mine[state.key])return show('已送出：'+mine[state.key],'還沒有人答對的話，下一段可以再猜一次。');
  const prev=Object.keys(mine).filter(k=>k.startsWith(state.round+'-')).map(k=>mine[k]).pop();
  show(`${n}，猜對 +${pt} 分`,prev?`你剛才猜「${prev}」。不用重複送，想換答案再填。`:'這是哪一首歌？');
  $('ans').hidden=false;
