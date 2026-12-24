@@ -56,36 +56,18 @@ input{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:2px so
 <script src="songs.js"></script><script src="config.js"></script><script src="common.js"></script>
 <script>{
 const $=i=>document.getElementById(i),KEY='guess-worship-1';
-const J='約書亞樂團',P='讚美之泉';
-const base=[
-['如祢','璽恩',J,'kMOg8x7ptz4'],['找到我','璽恩',J,'5hkbct1UPK8'],['我怎麼能沒有你','璽恩',J,'d75fVY-cHnI'],
-['我永遠相信','陳州邦、璽恩',J,'cA21W0hAmQo'],['天父祢都看顧','璽恩、陳州邦',J,'jTUKrkNytFw'],['祢真好','璽恩',J,'Avm0tK8p_mo'],
-['我要愛慕祢','璽恩',J,'F0_FeyRNq8E'],['跳舞','璽恩',J,'elsn-Me3G6c'],['主我獻上生命給你','',J,'F21ahAdONW0'],
-['寶貴十架','陳人彰',P,'0YJZUyVOQVY'],['讓我得見祢的榮面','游智婷、游智偉、鄭懋柔、張恆恩',P,'1l4Gbg5aDao'],
-['一生愛祢','',P,'fgHBHUPiaJI'],['一生敬拜祢','',P,'nGzADKIDf4A'],
-['都指向祢','趙治德',J,'AKm7W0doYLI'],['敬拜的心','趙治德',J,'3k1JbhnNdFs'],['奮戰到底','趙治德',J,'tMbr_DKb1nE'],['小小嬰孩','趙治德',J,'cMOUjxRwEus'],
-['祢是我盼望','陳州邦',J,'5fAOddSSDco'],['聖靈請祢來充滿我心','陳州邦',J,'BVr0nJkHU-g'],['在地如在天','曹之懿、趙治德',J,'adYjXNTljoo'],['讓聖靈工作','曹之懿',J,'DCyoMXMy7ME'],
-['就是現在','曹之懿',J,'CT9Nq2U3jfs'],['跨越','璽恩',J,'n6TCwDnDu9c'],['耶穌','謝思穎',J,'ekBhbf3e62g'],['我獻上讚美','蕭良娣',J,'SGZqN3bCbtc'],
-['在你身邊','周巽光',J,'glmqRXRUibs'],['成為祝福','李安鈞','大衛帳幕的榮耀','K2bdSYim7uI'],['我願降服','璽恩',J,'3J9CplvsURU'],['醫治這地','璽恩',J,'yUCW0wMuAwY'],
-['奇妙的愛','璽恩',J,'ULyb-F9dJjM'],['祢的呼喚','曾晨恩、璽恩',J,'v2mAwWx5Fj0'],['忠心到永遠','璽恩',J,'jO1LtUYZ_28'],['國度屬於祢','璽恩',J,'XZ9U_BzY86E'],
-['我呼求生命','',J,'3E3IUbxGIN4'],['相信擁抱','',J,'iXs-gEWKTbI'],['讓我見證你的奇妙','',J,'6znrxlTBxNM'],['祢愛永遠彰顯','',J,'rNO_A6AIM7Y'],
-['和散那','',J,'8MNo2swpz44'],['榮耀救主','',J,'4Yn-noPUTaw'],['榮美的神','',J,'x6saLtVEd9w'],['奇妙主','',J,'fQoytg_pgE8'],['獻上生命','',J,'14vM6C3JLQw'],['無可取代','',J,'UAuPlnRxdhQ'],
-['恩典之路','',P,'x1vO5G_jDoM'],['雲上太陽','',P,'ibgh0NdXWrI'],['這一生最美的祝福','',P,'2_9WUQq48cI'],['讚美之泉','',P,'x-DysGdCg4k'],
-['我一生要讚美祢','',P,'8pEpoGzHJgY'],['喔！十字架','',P,'4gxxSK5uwts'],['我要歡唱','',P,'Xpf9IX9mXPM'],['我要歌唱','',P,'HYj0YYFzgLY'],['來向耶和華歌唱','',P,'TvRHFJ4xEuw'],
-['我渴望看見','',P,'uRmDdvNJ4hc'],['所有的榮耀歸於祢','',P,'P70_e8xHpdM'],['煉淨我','',P,'7GppzVMPoEo'],['生命活水充滿我','',P,'dD3-QDAOnMg'],['我獻上感謝','',P,'jNeVf7UD68U'],
-['為愛而生','',P,'hSYtcWLUcI8'],['以馬內利','',P,'hWSaYRD6118'],['吹起復興的風','',P,'kCVVVIYwFJI'],['從我興起','',P,'341P7cRTFiU'],['一同齊聲宣揚','',P,'bWPXIdHTVe4'],['這是我們的敬拜','',P,'bWOBTBdURZo'],
-['詩篇二十三篇','','我心旋律','mIogoYw5W_E'],['空谷的回音','','我心旋律','dvtU_zoSmFM'],['最大的是愛','','天韻合唱團','fSEDhfJH8M8'],['哀歌','李卓庭','玻璃海樂團','GK5A8GKAkqQ']
-].map(([title,singer,group,vid])=>({title,singer,group,vid,v:null,c:null}));
 const N=t=>Common.norm(t),timed=TIMED.map(([title,singer,group,D,v,c,ids])=>({title,singer,group,vid:ids[0],alts:ids,D,v,c}));
 // 把有時間的歌併進歌單；使用者自己標過時間的歌不動
 const merge=a=>{for(const t of timed){const s=a.find(x=>N(x.title)===N(t.title));if(!s)a.push({...t});else if(s.v===null||s.c===null)Object.assign(s,t,{singer:s.singer||t.singer,alts:[...new Set([...t.alts,s.vid].filter(Boolean))]})}return a};
+// 早期內建、分不出主歌和副歌的歌，從已存的歌單移除
+const OLD=new Set('kMOg8x7ptz4 5hkbct1UPK8 d75fVY-cHnI cA21W0hAmQo jTUKrkNytFw Avm0tK8p_mo F0_FeyRNq8E elsn-Me3G6c F21ahAdONW0 0YJZUyVOQVY 1l4Gbg5aDao fgHBHUPiaJI nGzADKIDf4A AKm7W0doYLI 3k1JbhnNdFs tMbr_DKb1nE cMOUjxRwEus 5fAOddSSDco BVr0nJkHU-g adYjXNTljoo DCyoMXMy7ME CT9Nq2U3jfs n6TCwDnDu9c ekBhbf3e62g SGZqN3bCbtc glmqRXRUibs K2bdSYim7uI 3J9CplvsURU yUCW0wMuAwY ULyb-F9dJjM v2mAwWx5Fj0 jO1LtUYZ_28 XZ9U_BzY86E 3E3IUbxGIN4 iXs-gEWKTbI 6znrxlTBxNM rNO_A6AIM7Y 8MNo2swpz44 4Yn-noPUTaw x6saLtVEd9w fQoytg_pgE8 14vM6C3JLQw UAuPlnRxdhQ x1vO5G_jDoM ibgh0NdXWrI 2_9WUQq48cI x-DysGdCg4k 8pEpoGzHJgY 4gxxSK5uwts Xpf9IX9mXPM HYj0YYFzgLY TvRHFJ4xEuw uRmDdvNJ4hc P70_e8xHpdM 7GppzVMPoEo dD3-QDAOnMg jNeVf7UD68U hSYtcWLUcI8 hWSaYRD6118 kCVVVIYwFJI 341P7cRTFiU bWPXIdHTVe4 bWOBTBdURZo mIogoYw5W_E dvtU_zoSmFM fSEDhfJH8M8 GK5A8GKAkqQ'.split(' '));
 const asks=['這首歌讓你想起什麼時候？','第一次聽到這首歌是在哪裡？','最近一週，有什麼事讓你想感恩？','找一位還不熟的人，一起唱一句副歌。','如果用一首詩歌形容你這週，會是哪首？'];
-let S={lib:3,any:false,songs:merge(base.map(s=>({...s}))),len:12,teams:[{n:'第一隊',s:0},{n:'第二隊',s:0}]};
+let S={lib:4,any:false,songs:merge([]),len:12,teams:[{n:'第一隊',s:0},{n:'第二隊',s:0}]};
 const valid=a=>Array.isArray(a)&&a.length&&a.every(x=>x&&typeof x==='object');
 const num=x=>x===null||x===''||!isFinite(x)||x<0?null:+x;
 const clean=a=>a.map(x=>({title:String(x.title||''),singer:String(x.singer||''),group:String(x.group||''),vid:getId(String(x.vid||'')),v:num(x.v??null),c:num(x.c??null),...(num(x.D??null)?{D:+x.D,alts:(Array.isArray(x.alts)?x.alts:[]).map(i=>getId(String(i))).filter(Boolean)}:{}),...(x.okv?{okv:true}:{}),...(x.bad?{bad:String(x.bad)}:{})}));
 const getId=s=>{s=s.trim();const m=s.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/);return m?m[1]:/^[\w-]{11}$/.test(s)?s:''};
-try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&valid(d.songs)&&valid(d.teams)){S={...d,songs:clean(d.songs)};if(S.lib!==2){S.songs.push(...base.filter(b=>!S.songs.some(s=>s.vid===b.vid)));}if(S.lib!==3){merge(S.songs);S.lib=3}}}catch{}
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&valid(d.songs)&&valid(d.teams)){S={...d,songs:clean(d.songs)};if(S.lib!==4){merge(S.songs);S.songs=S.songs.filter(s=>(s.v!==null&&s.c!==null)||!OLD.has(s.vid));S.lib=4}}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const say=t=>{$('msg').textContent=t;$('msg').hidden=!t};
 let player,ready=false,clip=null,order=[],at=0,phase='idle',setup=false,cur=null;
