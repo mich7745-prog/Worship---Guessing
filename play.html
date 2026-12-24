@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>猜詩歌：答題</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:#ffd23f;color:#1b2559;font:18px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:480px;margin:auto;padding:20px 16px}
+h1{font-size:38px;line-height:1.15;margin:20px 0 6px;overflow-wrap:anywhere}p{margin:6px 0}
+form{margin:20px 0;display:grid;gap:12px}
+input,button{font:inherit;font-size:20px;min-height:56px;border-radius:14px;padding:8px 16px;width:100%}
+input{border:3px solid #1b2559;background:#fff;color:#1b2559}
+button{border:0;background:#1b2559;color:#fff;font-weight:700}button:disabled{opacity:.4}
+:focus-visible{outline:4px solid #d8344a;outline-offset:2px}
+#top{display:flex;justify-content:space-between;font-weight:700}
+#err{background:#d8344a;color:#fff;padding:10px 14px;border-radius:12px}
+</style></head><body><main>
+<div id="top"><span id="who"></span><span id="score"></span></div>
+<h1 id="h">連線中…</h1><p id="p"></p>
+<form id="join" hidden><input id="code" inputmode="numeric" maxlength="4" placeholder="房間號碼（4 位數）" aria-label="房間號碼"><input id="name" maxlength="12" placeholder="你的暱稱" aria-label="你的暱稱"><button>加入</button></form>
+<form id="ans" hidden><input id="text" maxlength="40" placeholder="歌名" aria-label="歌名" autocomplete="off" autocapitalize="off" spellcheck="false"><button>送出</button></form>
+<p id="err" role="alert" hidden></p></main>
+<script src="vendor/firebase-app-compat.js"></script><script src="vendor/firebase-auth-compat.js"></script><script src="vendor/firebase-database-compat.js"></script>
+<script src="config.js"></script><script src="common.js"></script>
+<script>{
+const $=i=>document.getElementById(i),show=(h,p='')=>{$('h').textContent=h;$('p').textContent=p};
+const err=t=>{$('err').textContent=t;$('err').hidden=!t};
+let db,uid,room,names={},results={},state,seen=false,mine={},shown=null,offs=[],online=true;
+const L={intro:['前奏',3],verse:['主歌',2],chorus:['副歌',1]};
+function draw(){
+ const inRoom=!!names[uid];
+ $('join').hidden=inRoom;$('ans').hidden=true;
+ $('who').textContent=inRoom?names[uid]:'';
+ const r=Common.rank(names,results),i=r.findIndex(x=>x.u===uid);
+ $('score').textContent=inRoom?r[i].p+' 分':'';
+ if(!inRoom)return seen&&!state?show('房間已結束','要玩下一場，請輸入新的房間號碼。'):show('加入猜詩歌','輸入投影畫面上的房間號碼。');
+ const place=`目前第 ${i+1} 名，共 ${r.length} 人`;
+ if(!state||state.phase==='idle')return show('準備好了嗎？','歌曲快開始了，請聽喇叭。');
+ if(state.phase==='end')return show(`第 ${i+1} 名`,`你總共拿到 ${r[i].p} 分`);
+ if(state.phase==='grading')return show('時間到','正在對答案…');
+ if(state.phase==='done'){const w=results[state.round]?.[uid];return show(state.title,`主唱：${state.singer||'未填寫'}${state.group?'（'+state.group+'）':''}。${w?'你答對了，+'+w.p+' 分！':'這首沒有得分。'}${place}`)}
+ const [n,pt]=L[state.phase]||['',0];
+ if(mine[state.key])return show('已送出：'+mine[state.key],'等主持人公布答案，或等下一段再猜一次。');
+ const prev=Object.keys(mine).filter(k=>k.startsWith(state.round+'-')).map(k=>mine[k]).pop();
+ show(`${n}，猜對 +${pt} 分`,prev?`你剛才猜「${prev}」。不用重複送，想換答案再填。`:'這是哪一首歌？');
+ $('ans').hidden=false;
+ if(shown!==state.key){shown=state.key;$('text').value=''}
+}
+function watch(code){
+ offs.forEach(f=>f());offs=[];room=db.ref('rooms/'+code);state=undefined;seen=false;
+ const on=(p,f)=>{const q=room.child(p);const cb=q.on('value',s=>{f(s.val());draw()},()=>err('連線被拒絕，請重新整理。'));offs.push(()=>q.off('value',cb))};
+ on('names',v=>names=v||{});on('results',v=>results=v||{});
+ on('state',v=>{if(state&&v&&v.game!==state.game){mine={};shown=null}state=v;if(v)seen=true;
+  if(v?.key&&!(v.key in mine)){const k=v.key,rm=room;rm.child(`answers/${k}/${uid}`).get().then(s=>{if(s.exists()&&rm===room&&state?.key===k){mine[k]=s.val().t;draw()}}).catch(()=>{})}});
+}
+$('join').onsubmit=async e=>{e.preventDefault();err('');const c=$('code').value.trim(),n=$('name').value.trim();
+ if(!/^\d{4}$/.test(c))return err('房間號碼是 4 位數字。');if(!n)return err('請填暱稱。');
+ try{await db.ref(`rooms/${c}/names/${uid}`).set(n);try{localStorage.setItem('guess-name',n)}catch{}watch(c)}catch{err('找不到這個房間，請再看一次號碼。')}};
+$('ans').onsubmit=async e=>{e.preventDefault();err('');const t=$('text').value.trim(),k=state?.key,b=$('ans').querySelector('button');if(!t||!k)return;
+ if(!online)return err('網路斷線了，連回來後再送一次。');
+ b.disabled=true;try{await room.child(`answers/${k}/${uid}`).set({t,at:firebase.database.ServerValue.TIMESTAMP});mine[k]=t}catch{err('沒有送出去，這一段可能已經結束了。')}b.disabled=false;draw()};
+(async()=>{try{
+ ({db,uid}=await Common.connect());
+ let was=false;db.ref('.info/connected').on('value',s=>{online=s.val();if(online){if(was)err('');was=true}else if(was)err('網路斷線，正在重新連線…')});
+ const c=new URLSearchParams(location.search).get('r')||'';$('code').value=c;
+ try{$('name').value=localStorage.getItem('guess-name')||''}catch{}
+ if(/^\d{4}$/.test(c))watch(c);
+ draw();
+}catch(e){show('連不上',e.message)}})();
+}</script></body></html>

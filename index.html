@@ -29,15 +29,21 @@ input{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:2px so
 .song{background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px}.song.on{outline:4px solid var(--ink)}
 .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.song .row{margin:10px 0 0}
 .t{width:84px}label.s{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#qr{background:#fff;padding:10px;border-radius:14px;height:min(86%,34vw);aspect-ratio:1}#qr svg{width:100%;height:100%;display:block}
+#rc{font-size:22px}#board{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;padding:0;margin:0;list-style:none}
+#board li{background:var(--card);border-radius:12px;padding:8px 12px;display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center}
+#board li>b{font-size:24px}#board span{overflow-wrap:anywhere}#board button{min-height:36px;padding:4px 10px}
+#board .a{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}#board .a button{font-weight:500;font-size:15px}#board .a .yes{background:#1d7a46;color:#fff}
 </style></head><body>
-<header><h1>猜詩歌</h1><span id="prog"></span><button id="mode" class="alt">設定歌曲</button></header>
+<header><h1>猜詩歌</h1><span id="prog"></span><strong id="rc"></strong><button id="open">開多人房間</button><button id="mode" class="alt">設定歌曲</button></header>
 <main><p id="msg" role="alert" hidden></p>
-<div id="stage"><div id="yt"></div><div id="cover"><div id="disc"></div><div id="label"></div></div></div>
+<div id="stage"><div id="yt"></div><div id="cover"><div id="disc"></div><div id="qr" hidden></div><div id="label"></div></div></div>
 <section id="game">
  <div id="answer" hidden><h2 id="aTitle"></h2><p id="aSinger"></p><p id="aAsk"></p></div>
  <div class="row"><button id="intro">播前奏（3 分）</button><button id="verse"></button><button id="chorus"></button><button id="stop" class="alt">暫停</button><button id="reveal" class="alt">公布答案</button><button id="next" class="hot">下一首</button></div>
  <div id="teams"></div>
- <div class="row"><button id="addTeam" class="alt">加一隊</button><button id="restart" class="alt">重新開始</button></div>
+ <div id="room" hidden><p id="roomMsg"></p><ol id="board"></ol></div>
+ <div class="row"><button id="addTeam" class="alt">加一隊</button><button id="close" class="alt" hidden>結束多人房間</button><button id="restart" class="alt">重新開始</button></div>
 </section>
 <section id="setup" hidden>
  <p>按「試聽」，聽到主歌開頭時按「記下主歌」，副歌也一樣。前奏固定從頭播，不用設定。沒設時間的歌也會出題，只是要自己按暫停。</p>
@@ -45,6 +51,8 @@ input{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:2px so
  <div class="row"><label class="s">每段播放 <input id="len" class="t" type="number" min="3" max="60"> 秒</label><button id="add">新增歌曲</button><button id="exp" class="alt">匯出歌單</button><label class="btn alt">匯入歌單<input id="imp" type="file" accept=".json" hidden></label></div>
  <div id="songs"></div>
 </section></main>
+<script src="vendor/firebase-app-compat.js"></script><script src="vendor/firebase-auth-compat.js"></script><script src="vendor/firebase-database-compat.js"></script><script src="vendor/qrcode.js"></script>
+<script src="config.js"></script><script src="common.js"></script>
 <script>{
 const $=i=>document.getElementById(i),KEY='guess-worship-1';
 const J='約書亞樂團',P='讚美之泉';
@@ -77,6 +85,7 @@ try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&valid(d.songs)&&valid(d.
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const say=t=>{$('msg').textContent=t;$('msg').hidden=!t};
 let player,ready=false,clip=null,order=[],at=0,phase='idle',setup=false,cur=null;
+let room=null,R={},code='',game=0,me='',dbx=null;
 // --- player
 if(location.protocol==='file:')say('YouTube 不允許直接開檔案播放，請把這個網頁放到網站上再開啟。');
 window.onYouTubeIframeAPIReady=()=>{player=new YT.Player('yt',{playerVars:{rel:0,playsinline:1},events:{
@@ -90,7 +99,7 @@ setInterval(()=>{if(!clip||!ready)return;const t=player.getCurrentTime();if(Math
 // --- game
 const ok=s=>s.vid&&s.title,full=s=>ok(s)&&s.v!==null&&s.c!==null,song=()=>order[at];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const start=()=>{halt();order=shuffle(S.songs.filter(ok));at=0;phase='idle';draw()};
+const start=()=>{halt();if(room){order=shuffle(S.songs.filter(ok));at=0;phase='idle';game=Date.now();draw();return push({answers:null,results:null,starts:null})}order=shuffle(S.songs.filter(ok));at=0;phase='idle';draw()};
 const pts=()=>phase==='intro'?3:phase==='verse'?2:phase==='chorus'?1:0;
 const label=(a,b)=>{const s=document.createElement('small');s.textContent=b;$('label').replaceChildren(a,s)};
 function draw(){
@@ -99,7 +108,7 @@ function draw(){
  $('cover').hidden=setup||phase==='done';
  $('prog').textContent=!setup&&s?`第 ${at+1} 首，共 ${order.length} 首`:'';
  if(!order.length)label('先設定歌曲','按右上角加入歌曲');
- else if(!s)label('全部猜完了！',(()=>{const m=Math.max(...S.teams.map(t=>t.s));return S.teams.filter(t=>t.s===m).map(t=>t.n).join('、')+' 以 '+m+' 分領先'})());
+ else if(!s)label('全部猜完了！',room?'看看下面的排行榜':(()=>{const m=Math.max(...S.teams.map(t=>t.s));return S.teams.filter(t=>t.s===m).map(t=>t.n).join('、')+' 以 '+m+' 分領先'})());
  else if(phase==='idle')label('準備好了嗎？','先聽前奏');
  else if(phase==='intro')label('前奏','猜對 +3 分');
  else if(phase==='verse')label('主歌','猜對 +2 分');else label('副歌','猜對 +1 分');
@@ -108,7 +117,11 @@ function draw(){
  $('verse').disabled=!s||done||phase==='chorus';$('chorus').disabled=!s||done;$('reveal').disabled=!s||done;$('stop').disabled=!s;$('next').disabled=!s;
  $('answer').hidden=!done;
  if(done&&s){$('aTitle').textContent=s.title;$('aSinger').textContent='主唱：'+(s.singer||'未填寫')+(s.group?'（'+s.group+'）':'');$('aAsk').textContent='聊一聊：'+asks[at%asks.length]}
- teams();
+ $('teams').hidden=$('addTeam').hidden=!!room;$('room').hidden=$('close').hidden=!room;$('open').hidden=!!room||setup;
+ $('rc').textContent=room?'房間 '+code:'';
+ const lobby=!!room&&at===0&&phase==='idle'&&!!s;$('qr').hidden=!lobby;$('disc').hidden=lobby;
+ if(lobby)label('掃描加入',`房間號碼 ${code}`);
+ if(room)board();else teams();
 }
 function teams(){
  $('teams').replaceChildren(...S.teams.map((t,i)=>{
@@ -122,20 +135,20 @@ function teams(){
   x.disabled=S.teams.length<2;x.onclick=()=>{if(t.s&&x.textContent!=='確定？'){x.textContent='確定？';return}S.teams.splice(i,1);save();draw()};
   return d}));
 }
-$('intro').onclick=()=>{const s=song();if(load(s.vid,0,s.v?Math.min(S.len,s.v):S.len)){phase='intro';draw()}};
+$('intro').onclick=()=>{const s=song();if(load(s.vid,0,s.v?Math.min(S.len,s.v):S.len)){phase='intro';draw();push()}};
 // 沒標時間的段落：從目前位置接著播，不自動停，由主持人按暫停
 const seg=(k,name)=>()=>{const s=song();let go=true;
  if(s[k]!==null)go=load(s.vid,s[k],S.len);
  else if(phase==='idle')go=load(s.vid,0);
  else{clip=null;player.playVideo()}
- if(go){phase=name;draw()}};
+ if(go){phase=name;draw();push()}};
 $('verse').onclick=seg('v','verse');$('chorus').onclick=seg('c','chorus');
 $('stop').onclick=halt;
 $('reveal').onclick=()=>{
  // 沒播過就公布時，先載入這首，避免露出上一首的畫面
  if(phase==='idle'&&ready)player.cueVideoById(song().vid);
- halt();phase='done';draw()};
-$('next').onclick=()=>{halt();say('');at++;phase='idle';draw()};
+ halt();if(room)return grade();phase='done';draw()};
+$('next').onclick=()=>{halt();say('');at++;phase='idle';draw();push()};
 $('restart').onclick=e=>{const b=e.currentTarget;if(b.textContent!=='確定歸零？'){b.textContent='確定歸零？';setTimeout(()=>b.textContent='重新開始',3000);return}b.textContent='重新開始';S.teams.forEach(t=>t.s=0);save();start()};
 $('addTeam').onclick=()=>{S.teams.push({n:'第'+('一二三四五六七八九十'[S.teams.length]||S.teams.length+1)+'隊',s:0});save();draw()};
 // --- setup
@@ -163,10 +176,69 @@ $('nextUnset').onclick=()=>{const n=S.songs.length,i=S.songs.indexOf(cur);for(le
 const quick=n=>()=>cur?rowOf(cur).querySelectorAll('button')[n].click():say('請先按「試聽下一首未設定」。');
 $('mv').onclick=quick(1);$('mc').onclick=quick(2);
 addEventListener('keydown',e=>{if(!setup||e.repeat||/INPUT/.test(e.target.tagName))return;if(e.key==='1')$('mv').click();if(e.key==='2')$('mc').click()});
-$('mode').onclick=()=>{setup=!setup;cur=null;if(setup){halt();list();draw()}else start()};
+$('mode').onclick=()=>{setup=!setup;cur=null;if(setup){halt();list();draw()}else if(room){draw()}else start()};
 $('len').onchange=()=>{S.len=Math.min(60,Math.max(3,+$('len').value||12));$('len').value=S.len;save()};
 $('add').onclick=()=>{S.songs.unshift({title:'',singer:'',group:'',vid:'',v:null,c:null});save();list();$('songs').querySelector('input').focus()};
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S.songs,null,1)],{type:'application/json'}));a.download='詩歌歌單.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!valid(d))throw 0;S.songs=clean(d);cur=null;save();list();say('')}catch{say('這個檔案不是歌單，沒有匯入。')}};
+// --- 多人房間
+const PT={intro:['前奏',3],verse:['主歌',2],chorus:['副歌',1]},TS=()=>firebase.database.ServerValue.TIMESTAMP;
+const keep=()=>{try{room?localStorage.setItem('guess-room',JSON.stringify({code,game,at,phase,order:order.map(s=>s.vid)})):localStorage.removeItem('guess-room')}catch{}};
+const st=()=>{const s=song(),live=!!PT[phase];return{game,round:at,phase:!s?'end':phase,key:s&&live?`${at}-${phase}`:null,...(s&&phase==='done'?{title:s.title,singer:s.singer,group:s.group}:{})}};
+const fail=()=>say('房間沒有同步成功，請檢查網路後再按一次。');
+function push(extra={}){
+ keep();if(!room)return;const x=st(),u={state:x,...extra};
+ if(x.key&&!R.starts?.[x.key])u['starts/'+x.key]=TS();
+ return room.update(u).catch(fail)}
+const right=(t,s)=>Common.norm(t)===Common.norm(s.title);
+const win=(u,ph)=>{const a=R.answers?.[`${at}-${ph}`]?.[u];return{p:PT[ph][1],ph,ms:Math.max(0,a.at-(R.starts?.[`${at}-${ph}`]||a.at))}};
+let busy=false;
+async function grade(){
+ if(busy)return;busy=true;const s=song();$('reveal').disabled=$('next').disabled=true;
+ try{
+  // 先停止收答案，再讀最後的答案，避免漏掉剛送出的
+  await room.child('state').update({key:null,phase:'grading'});R=(await room.get()).val()||{};
+  const res={};
+  for(const u in R.names||{})for(const ph in PT){const a=R.answers?.[`${at}-${ph}`]?.[u];if(a&&right(a.t,s)){res[u]=win(u,ph);break}}
+  phase='done';await room.update({state:st(),['results/'+at]:res});keep();
+ }catch{fail()}
+ busy=false;draw()}
+function board(){
+ const names=R.names||{},n=Object.keys(names).length,live=PT[phase],done=phase==='done';
+ const ans=ph=>R.answers?.[`${at}-${ph}`]||{};
+ $('roomMsg').textContent=live?`已作答 ${Object.keys(ans(phase)).filter(u=>names[u]).length} / ${n} 人`:done?'點答案可以改判對或錯':`${n} 人已加入`;
+ $('board').replaceChildren(...Common.rank(names,R.results).map((x,i)=>{
+  const li=document.createElement('li');li.innerHTML='<b></b><span></span><strong></strong><button class="alt">✕</button><div class="a"></div>';
+  const [b,sp,sc,del,a]=li.children;b.textContent=i+1;sp.textContent=x.name;sc.textContent=x.p+' 分';del.setAttribute('aria-label','移除 '+x.name);
+  del.onclick=()=>{if(del.textContent!=='移除？'){del.textContent='移除？';return}room.child('names/'+x.u).remove().catch(fail)};
+  if(done)for(const ph in PT){const t=ans(ph)[x.u];if(!t)continue;const on=R.results?.[at]?.[x.u]?.ph===ph,c=document.createElement('button');
+   c.className=on?'yes':'alt';c.textContent=`${PT[ph][0]}：${t.t}${on?' ✓ +'+PT[ph][1]:''}`;
+   c.onclick=()=>room.child(`results/${at}/${x.u}`).set(on?null:win(x.u,ph)).catch(fail);a.append(c)}
+  return li}));
+}
+function enter(c){
+ code=c;room=dbx.ref('rooms/'+c);
+ const q=qrcode(0,'M');q.addData(new URL('play.html?r='+c,location.href).href);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});
+ room.on('value',s=>{if(!room||busy)return;R=s.val()||{};if(!setup)board()},()=>{leave();say('這個房間已經不能用了，請重新開一間。')});
+}
+function leave(){if(room)room.off();room=null;R={};code='';keep();at=0;phase='idle';start()}
+$('open').onclick=async()=>{
+ if(!S.songs.some(ok))return say('請先加入歌曲。');
+ $('open').disabled=true;$('open').textContent='連線中…';
+ try{
+  const c=await Common.connect();dbx=c.db;me=c.uid;halt();
+  order=shuffle(S.songs.filter(ok));at=0;phase='idle';game=Date.now();let done=false;
+  for(let i=0;i<20&&!done;i++){const n=String(1000+Math.floor(Math.random()*9000));
+   try{await dbx.ref('rooms/'+n).set({host:me,at:TS(),state:st()});enter(n);done=true}catch(e){if(!/PERMISSION/i.test(e.code||e.message))throw e}}
+  if(!done)throw new Error('開不了房間，請檢查 Firebase 的資料庫規則。');
+  say('');keep();draw();
+ }catch(e){say(e.message)}
+ $('open').disabled=false;$('open').textContent='開多人房間'};
+$('close').onclick=()=>{const b=$('close');if(b.textContent!=='確定結束？'){b.textContent='確定結束？';setTimeout(()=>b.textContent='結束多人房間',3000);return}b.textContent='結束多人房間';halt();const x=room;leave();x.remove().catch(()=>{})};
 start();
+// 主持人重新整理後回到原本的房間
+(async()=>{let o;try{o=JSON.parse(localStorage.getItem('guess-room'))}catch{}
+ if(!o?.code)return;
+ try{const c=await Common.connect();const s=await c.db.ref('rooms/'+o.code).get();if(!s.exists())return;
+  dbx=c.db;me=c.uid;order=o.order.map(v=>S.songs.find(x=>x.vid===v)).filter(Boolean);at=o.at;phase=o.phase;game=o.game;R=s.val();enter(o.code);draw()}catch{}})();
 }</script></body></html>
