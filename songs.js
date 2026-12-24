@@ -124,7 +124,6 @@ window.TIMED=[
 ["恩典的記號", "盛曉玫", "泥土音樂", null, 2, 61, ["GvGPzxP_NF0"]],
 ["腳步", "盛曉玫", "泥土音樂", null, 24, 42, ["Iz9Gr1ATrDo"]],
 ["有一天", "盛曉玫", "泥土音樂", null, 18, 80, ["96WDXhk6qjU"]],
-["活祭", "林婉容", "小羊詩歌", null, 28, 161, ["lhlK-BqIOJ0"]],
 ["願祢國度降臨", "鄭懋柔", "讚美之泉", null, 15, 46, ["5QmE9psO71g"]],
 ["興起的時刻", "雷應婕", "Jesus Fashion", null, 15, 59, ["3VGiEhtUXKA"]],
 ["萬王之王", "", "Hillsong 華語", null, 13, 48, ["CsgIRe3-hgo"]]
