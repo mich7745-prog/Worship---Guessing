@@ -19,7 +19,6 @@ window.TIMED=[
 ["十架的愛", "", "讚美之泉", 334.0, 27.6, 85.1, ["npXSsd_TO4A", "dACk-PK8Jqk", "CKUon8m4HLI", "TvxmrpLBKqw", "sQOx7F7GKwc"]],
 ["大聲敬拜", "", "讚美之泉", 248.0, 23.6, 52.4, ["PbNAooINuhs", "l-QB8A5vJbM", "MN13hDmHs54"]],
 ["如祢", "璽恩", "約書亞樂團", 369.0, 31.2, 84.9, ["09XpTDdbCOk", "kMOg8x7ptz4", "992ohyTjSMY"]],
-["奮戰到底", "趙治德", "約書亞樂團", 318.0, 24.9, 64.2, ["tMbr_DKb1nE"]],
 ["敬拜的心", "趙治德", "約書亞樂團", 353.0, 35.9, 67.4, ["3k1JbhnNdFs"]],
 ["聖靈請祢來充滿我心", "陳州邦", "約書亞樂團", 324.0, 18.2, 73.9, ["BVr0nJkHU-g"]],
 ["成為祝福", "李安鈞", "約書亞樂團", 356.0, 29.0, 84.0, ["K2bdSYim7uI"]],
@@ -27,10 +26,6 @@ window.TIMED=[
 ["榮美的救主", "", "約書亞樂團", 364.0, 17.9, 71.7, ["ZPVChPb5J7Q", "8KqQM3IZ7Yo", "vH1lhcBBWpU", "QH2GS4afoI0", "VzgesO9dz7A"]],
 ["活出愛", "盛曉玫", "泥土音樂", 285.0, 30.1, 60.7, ["fqJkmonNg-k", "lfP-3JLVvaw", "Sy4Buiqa7Ac", "q20X8yrJpsE"]],
 ["陪我走過春夏秋冬", "林婉容", "小羊詩歌", 338.0, 31.8, 64.0, ["WoXD_VzfKAk", "Od4XMmgMIos", "-355QR5Wl7Y", "JgEiXdc7b1U"]],
-["你坐著為王", "", "生命河靈糧堂", 242.0, 38.6, 63.2, ["nuK3oi7-YoM", "vWomLj_NA9k", "vPEGa8KGZmI", "Lla3dupbTAU", "cICUa4AMt_o", "bg4z6Zj4b5Q"]],
-["如鷹展翅上騰", "", "生命河靈糧堂", 364.0, 24.8, 100.2, ["drT_1qmNWU4", "n1sVz_5Du_4", "aPrLr3vGlHw", "e79Z_wMZ5aQ"]],
-["復興我靈，醫治這地", "", "生命河靈糧堂", 375.0, 10.8, 64.0, ["z8l0t7AV3a4", "rQrVPQcKMMU", "7oMy0XvjNkM", "WJuz_0hVIEk"]],
-["我的一生在你手中", "", "生命河靈糧堂", 303.0, 27.1, 69.0, ["JIqQ0zMUE0w", "42OMDPPBVJ8", "oNgbw2OGD1Y", "xMN1bgBNIaI"]],
 ["我安然居住", "", "約書亞樂團", 282.0, 22.6, 82.8, ["72OaUsvrafY", "jL-6V8UVu4g"]],
 ["我神真偉大", "", "約書亞樂團", 337.0, 25.0, 62.6, ["2T0sQGmH3iQ", "AP3zwcaV8GE", "x-NB_UpdgKc", "6zfSuBtsS1g", "-VZYmmq1VZI"]],
 ["敬畏的心", "", "約書亞樂團", 367.0, 19.5, 70.0, ["zkjm1OzGlxE", "VMjI8vGZLm4", "YuRVfDPSUj4", "QYh-LW3Y16E", "pXJDSZMbIi8"]],
@@ -42,8 +37,5 @@ window.TIMED=[
 ["不動搖的信心", "", "讚美之泉", 241.0, 13.6, 49.9, ["H64ePQ2Eir0", "IdMIDuTUW_s", "3O9mPEWNgDk", "WXOhpzJ8V2E"]],
 ["我要向高山舉目", "", "讚美之泉", 199.0, 15.9, 42.2, ["IqYX39cISsY", "D_2EXL-fIxs", "NEtJhji5DQ0", "bhS0D7Gd-Ek", "u62ILpLB9J4"]],
 ["祢永遠如此深愛著我", "", "讚美之泉", 342.0, 29.4, 58.6, ["y2uZJBv00Gs"]],
-["你的愛不離不棄", "", "生命河靈糧堂", 361.0, 20.5, 68.2, ["zK9WOVMbQ_s", "PNLyM3gCoIU", "8xjEK3HKS7k", "1mR9Q5xO0tA", "-kHB_L11P_U"]],
-["領我到磐石之上", "", "生命河靈糧堂", 266.0, 34.1, 73.8, ["a9IpZEp5g1Y", "BUor-cHCeO4", "DS4pa6FG33E", "UDQn3GGg9d0", "UF-SORhRwt4", "K5zbUCjGtLU"]],
-["抬起我的頭", "", "生命河靈糧堂", 298.0, 48.5, 101.6, ["TXqy5FlRGkw", "tB4hJf7MraQ", "-6T0BA_Yuw8", "rliR1n4VXLA", "rRmqVFq-vlQ"]],
 ["醫治的愛", "盛曉玫", "泥土音樂", 337.0, 14.6, 43.3, ["ULQhcicht1Y", "RunDils4Xiw", "1NhZUXJFmm0", "nGk5MAAYCRI"]]
 ];
