@@ -66,7 +66,7 @@ main>*,#game>*{grid-column:1/-1}#game{display:contents}
  <p>按「試聽」，聽到主歌開頭時按「記下主歌」，副歌也一樣。前奏固定從頭播，不用設定。標示「時間已設好」的歌可以直接玩。</p>
  <div class="row"><button id="check">檢查所有影片</button><label class="s"><input id="any" type="checkbox"> 沒設時間的歌也出題（要自己按暫停）</label></div><p id="rep" role="status"></p>
  <div class="row"><button id="nextUnset" class="hot">試聽下一首未設定</button><button id="mv">記下主歌（按 1）</button><button id="mc">記下副歌（按 2）</button><strong id="now"></strong></div>
- <div class="row"><label class="s">每段播放 <input id="len" class="t" type="number" min="3" max="60"> 秒</label><button id="add">新增歌曲</button><button id="exp" class="alt">匯出歌單</button><label class="btn alt">匯入歌單<input id="imp" type="file" accept=".json" hidden></label></div>
+ <div class="row"><label class="s">副歌播放 <input id="len" class="t" type="number" min="3" max="60"> 秒</label><button id="add">新增歌曲</button><button id="exp" class="alt">匯出歌單</button><label class="btn alt">匯入歌單<input id="imp" type="file" accept=".json" hidden></label></div>
  <div id="songs"></div>
 </section></main>
 <script src="vendor/firebase-app-compat.js"></script><script src="vendor/firebase-auth-compat.js"></script><script src="vendor/firebase-database-compat.js"></script><script src="vendor/qrcode.js"></script>
@@ -79,7 +79,7 @@ const merge=(a,from=timed)=>{for(const t of from){const s=a.find(x=>N(x.title)==
 // 早期內建、分不出主歌和副歌的歌，從已存的歌單移除
 const OLD=new Set('kMOg8x7ptz4 5hkbct1UPK8 d75fVY-cHnI cA21W0hAmQo jTUKrkNytFw Avm0tK8p_mo F0_FeyRNq8E elsn-Me3G6c F21ahAdONW0 0YJZUyVOQVY 1l4Gbg5aDao fgHBHUPiaJI nGzADKIDf4A AKm7W0doYLI 3k1JbhnNdFs tMbr_DKb1nE cMOUjxRwEus 5fAOddSSDco BVr0nJkHU-g adYjXNTljoo DCyoMXMy7ME CT9Nq2U3jfs n6TCwDnDu9c ekBhbf3e62g SGZqN3bCbtc glmqRXRUibs K2bdSYim7uI 3J9CplvsURU yUCW0wMuAwY ULyb-F9dJjM v2mAwWx5Fj0 jO1LtUYZ_28 XZ9U_BzY86E 3E3IUbxGIN4 iXs-gEWKTbI 6znrxlTBxNM rNO_A6AIM7Y 8MNo2swpz44 4Yn-noPUTaw x6saLtVEd9w fQoytg_pgE8 14vM6C3JLQw UAuPlnRxdhQ x1vO5G_jDoM ibgh0NdXWrI 2_9WUQq48cI x-DysGdCg4k 8pEpoGzHJgY 4gxxSK5uwts Xpf9IX9mXPM HYj0YYFzgLY TvRHFJ4xEuw uRmDdvNJ4hc P70_e8xHpdM 7GppzVMPoEo dD3-QDAOnMg jNeVf7UD68U hSYtcWLUcI8 hWSaYRD6118 kCVVVIYwFJI 341P7cRTFiU bWPXIdHTVe4 bWOBTBdURZo mIogoYw5W_E dvtU_zoSmFM fSEDhfJH8M8 GK5A8GKAkqQ'.split(' '));
 const asks=['這首歌讓你想起什麼時候？','第一次聽到這首歌是在哪裡？','最近一週，有什麼事讓你想感恩？','找一位還不熟的人，一起唱一句副歌。','如果用一首詩歌形容你這週，會是哪首？'];
-let S={lib:8,seen:timed.map(t=>N(t.title)),any:false,songs:merge([]),len:12,teams:[{n:'第一隊',s:0},{n:'第二隊',s:0}]};
+let S={lib:9,seen:timed.map(t=>N(t.title)),any:false,songs:merge([]),len:30,teams:[{n:'第一隊',s:0},{n:'第二隊',s:0}]};
 const valid=a=>Array.isArray(a)&&a.length&&a.every(x=>x&&typeof x==='object');
 const num=x=>x===null||x===''||!isFinite(x)||x<0?null:+x;
 const clean=a=>a.map(x=>({title:String(x.title||''),singer:String(x.singer||''),group:String(x.group||''),vid:getId(String(x.vid||'')),v:num(x.v??null),c:num(x.c??null),...(num(x.i??null)?{i:+x.i}:{}),...(num(x.D??null)?{D:+x.D,alts:(Array.isArray(x.alts)?x.alts:[]).map(i=>getId(String(i))).filter(Boolean)}:{}),...(x.okv?{okv:true}:{}),...(x.bad?{bad:String(x.bad)}:{})}));
@@ -89,7 +89,9 @@ try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&valid(d.songs)&&valid(d.
  const seen=new Set(Array.isArray(S.seen)?S.seen:timed.slice(0,37).map(t=>N(t.title)));
  merge(S.songs,timed.filter(t=>!seen.has(N(t.title))));S.seen=[...new Set([...seen,...timed.map(t=>N(t.title))])];
  // 內建歌單後來刪掉的歌
- if(S.lib!==8){S.songs=S.songs.filter(s=>s.vid!=='hBWOxgicrVw');S.lib=8}
+ if(!(S.lib>=8))S.songs=S.songs.filter(s=>s.vid!=='hBWOxgicrVw');
+ // len 以前是每段的秒數，現在只管副歌
+ if(S.lib!==9){S.len=30;S.lib=9}
  // 內建歌有新的候選影片時，補進已存的歌單並重新比對
  for(const s of S.songs){const t=s.D&&!s.okv&&timed.find(t=>N(t.title)===N(s.title));
   if(t&&!t.D){delete s.D;delete s.alts;delete s.bad;Object.assign(s,{vid:t.vid,v:t.v,c:t.c,...(t.i?{i:t.i}:{})})}
@@ -181,10 +183,11 @@ function teams(){
   x.disabled=S.teams.length<2;x.onclick=()=>{if(t.s&&x.textContent!=='確定？'){x.textContent='確定？';return}S.teams.splice(i,1);save();draw()};
   return d}));
 }
-$('intro').onclick=()=>{const s=song();if(load(s.vid,0,s.v?Math.min(S.len,Math.max(1,(s.i??s.v)-.3)):S.len)){phase='intro';draw();push()}};
+// 前奏播到主歌前、主歌播到副歌前；後面沒有下一段時播 S.len 秒
+$('intro').onclick=()=>{const s=song();if(load(s.vid,0,s.v?Math.max(1,(s.i??s.v)-.3):S.len)){phase='intro';draw();push()}};
 // 沒標時間的段落：從目前位置接著播，不自動停，由主持人按暫停
 const seg=(k,name)=>()=>{const s=song();let go=true;
- if(s[k]!==null)go=load(s.vid,s[k],k==='v'&&s.c>s.v?Math.min(S.len,s.c-s.v):S.len);
+ if(s[k]!==null)go=load(s.vid,s[k],k==='v'?(s.c>s.v?Math.max(1,s.c-s.v-.3):S.len):s.v>s.c?Math.min(S.len,s.v-s.c-.3):S.len);
  else if(phase==='idle')go=load(s.vid,0);
  else{clip=null;player.playVideo()}
  if(go){phase=name;draw();push()}};
@@ -236,7 +239,7 @@ const quick=n=>()=>cur?rowOf(cur).querySelectorAll('button')[n].click():say('請
 $('mv').onclick=quick(1);$('mc').onclick=quick(2);
 addEventListener('keydown',e=>{if(!setup||e.repeat||/INPUT/.test(e.target.tagName))return;if(e.key==='1')$('mv').click();if(e.key==='2')$('mc').click()});
 $('mode').onclick=()=>{setup=!setup;cur=null;halt();if(setup){list();draw()}else if(room){draw();prep()}else start()};
-$('len').onchange=()=>{S.len=Math.min(60,Math.max(3,+$('len').value||12));$('len').value=S.len;save()};
+$('len').onchange=()=>{S.len=Math.min(60,Math.max(3,+$('len').value||30));$('len').value=S.len;save()};
 $('add').onclick=()=>{S.songs.unshift({title:'',singer:'',group:'',vid:'',v:null,c:null});save();list();$('songs').querySelector('input').focus()};
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S.songs,null,1)],{type:'application/json'}));a.download='詩歌歌單.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!valid(d))throw 0;S.songs=clean(d);cur=null;save();list();say('')}catch{say('這個檔案不是歌單，沒有匯入。')}};
