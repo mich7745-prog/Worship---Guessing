@@ -3,17 +3,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>猜詩歌：答題</title>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;min-height:100vh;background:#ffd23f;color:#1b2559;font:18px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+body{margin:0;min-height:100vh;background:#fbfaf8;color:#2e2130;border-top:6px solid #6b2140;font:18px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
 main{max-width:480px;margin:auto;padding:20px 16px}
 h1{font-size:38px;line-height:1.15;margin:20px 0 6px;overflow-wrap:anywhere}p{margin:6px 0}
 form{margin:20px 0;display:grid;gap:12px}
-input,button{font:inherit;font-size:20px;min-height:56px;border-radius:14px;padding:8px 16px;width:100%}
-input{border:3px solid #1b2559;background:#fff;color:#1b2559}
-button{border:0;background:#1b2559;color:#fff;font-weight:700}button:disabled{opacity:.4}
-:focus-visible{outline:4px solid #d8344a;outline-offset:2px}
+input,button{font:inherit;font-size:20px;min-height:56px;border-radius:10px;padding:8px 16px;width:100%}
+input{border:1px solid #a9989d;background:#fff;color:#2e2130}
+button{border:0;background:#6b2140;color:#fff;font-weight:700}button:disabled{opacity:.4}
+:focus-visible{outline:3px solid #e9b44c;outline-offset:2px}
 #top{display:flex;justify-content:space-between;font-weight:700}
-#err{background:#d8344a;color:#fff;padding:10px 14px;border-radius:12px}
+#err{background:#b3261e;color:#fff;padding:10px 14px;border-radius:12px}
 </style></head><body><main>
+<svg viewBox="0 0 16 24" height="34" fill="#6b2140" aria-hidden="true"><path d="M6 0h4v6h6v4h-6v14H6V10H0V6h6z"/></svg>
 <div id="top"><span id="who"></span><span id="score"></span></div>
 <h1 id="h">連線中…</h1><p id="p"></p>
 <form id="join" hidden><input id="code" inputmode="numeric" maxlength="4" placeholder="房間號碼（4 位數）" aria-label="房間號碼"><input id="name" maxlength="12" placeholder="你的暱稱" aria-label="你的暱稱"><button>加入</button></form>

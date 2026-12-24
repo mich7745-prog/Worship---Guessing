@@ -2,52 +2,67 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>猜詩歌</title>
 <style>
-:root{--bg:#ffd23f;--ink:#1b2559;--card:#fff8dc;--hot:#d8344a;--mid:#f6b91a}
+:root{--bg:#fbfaf8;--ink:#2e2130;--wine:#6b2140;--gold:#e9b44c;--line:#ddd5d6;--soft:#f3ecec;--bad:#b3261e}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
-header,main{max-width:1200px;margin:auto;padding:12px 16px}
-header{display:flex;gap:12px;align-items:center;flex-wrap:wrap}h1{font-size:30px;font-weight:900;margin:0;flex:1 0 auto}
-button,.btn{font:inherit;font-weight:700;min-height:46px;padding:8px 18px;border:0;border-radius:12px;background:var(--ink);color:#fff;cursor:pointer;display:inline-flex;align-items:center}
-button.alt,.btn.alt{background:var(--card);color:var(--ink)}button.hot{background:var(--hot)}
-button:disabled{opacity:.35;cursor:not-allowed}:focus-visible{outline:4px solid var(--hot);outline-offset:2px}
-input{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);width:100%}
-#msg{background:var(--hot);color:#fff;padding:10px 16px;border-radius:12px;margin:0 0 12px}
-#stage{position:relative;aspect-ratio:16/9;max-height:52vh;width:100%;background:var(--ink);border-radius:20px;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+header,main{max-width:1240px;margin:auto;padding:10px 16px}
+header{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;padding-bottom:0}
+h1{font-size:22px;font-weight:700;margin:0;flex:1 0 auto;display:flex;align-items:center;gap:8px}h1 svg{height:24px;fill:var(--wine)}
+button,.btn{font:inherit;font-size:15px;font-weight:600;min-height:40px;padding:6px 14px;border:1px solid var(--wine);border-radius:8px;background:var(--wine);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button.alt,.btn.alt{background:#fff;border-color:var(--line);color:var(--ink)}button.hot{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+button:disabled{opacity:.4;cursor:not-allowed}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input{font:inherit;font-size:16px;min-height:40px;padding:4px 10px;border:1px solid #a9989d;border-radius:8px;background:#fff;color:var(--ink);width:100%}
+input[type=checkbox]{width:20px;min-height:20px;margin:0;accent-color:var(--wine)}
+main{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:12px 20px;align-items:start}
+main>*,#game>*{grid-column:1/-1}#game{display:contents}
+#msg{background:var(--bad);color:#fff;padding:8px 14px;border-radius:8px;margin:0}
+#stage{grid-column:1;position:relative;aspect-ratio:16/9;width:100%;background:#331529;border-radius:12px;overflow:hidden}
 #stage iframe,#yt{position:absolute;inset:0;width:100%;height:100%;border:0}
-#cover{position:absolute;inset:0;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;gap:5%;padding:20px}
-#disc{height:min(80%,34vw);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--ink) 0 4%,var(--hot) 4.5% 32%,transparent 32.5%),conic-gradient(#3a468a,#111839 12%,#3a468a 25%,#111839 50%,#3a468a 62%,#111839 75%,#3a468a);position:relative}
-#disc::after{content:"♪";position:absolute;left:46%;top:16%;font-size:28px;color:var(--bg)}
-.play #disc{animation:s 3s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
-@media(prefers-reduced-motion:reduce){.play #disc{animation:none}}
-#label{font-size:clamp(26px,5vw,60px);font-weight:900;line-height:1.15}#label small{display:block;font-size:.45em;font-weight:500;margin-top:.4em}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
-#answer h2{font-size:clamp(32px,6vw,60px);line-height:1.1;margin:14px 0 4px}#aWin{font-weight:900;color:#b3152d}#answer p{margin:4px 0;font-size:22px}
-#teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
-.team{background:var(--card);border-radius:16px;padding:12px}.team input{border-color:transparent;background:none;font-weight:700}
-.team b{font-size:56px;line-height:1.1;display:block;padding-left:10px;font-variant-numeric:tabular-nums}
-.team .row{margin:6px 0 0;flex-wrap:nowrap}.team .give{flex:1;justify-content:center}
-.song{background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px}.song.on{outline:4px solid var(--ink)}
-.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.song .row{margin:10px 0 0}
-.t{width:84px}label.s{display:flex;align-items:center;gap:6px;white-space:nowrap}
-#qr{background:#fff;padding:10px;border-radius:14px;height:min(86%,34vw);aspect-ratio:1}#qr svg{width:100%;height:100%;display:block}
-#rc{font-size:22px}#board{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;padding:0;margin:0;list-style:none}
-#board li{background:var(--card);border-radius:12px;padding:8px 12px;display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center}
-#board li>b{font-size:24px}#board span{overflow-wrap:anywhere}#board button{min-height:36px;padding:4px 10px}
-#board .a{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}#board .a button{font-weight:500;font-size:15px}#board .a .yes{background:#1d7a46;color:#fff}
+#cover{position:absolute;inset:0;background:#331529;color:#fff}
+#scene{position:absolute;inset:0;width:100%;height:100%}#sun{transform-origin:462px 212px}
+.play #sun{animation:g 2.4s ease-in-out infinite alternate}@keyframes g{to{transform:scale(1.22)}}
+@media(prefers-reduced-motion:reduce){.play #sun{animation:none}}
+#label{position:absolute;left:6%;top:9%;width:60%;font-size:26px;font-weight:700;line-height:1.2}#label small{display:block;font-size:16px;font-weight:500;margin-top:4px}
+#game>#ctl{grid-column:2}#ctl .row{margin:0 0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+#peekA{margin:0;padding:8px 12px;background:var(--soft);border-radius:8px;font-weight:600}
+#answer h2{font-size:clamp(28px,3.6vw,46px);line-height:1.15;margin:0 0 4px}#aWin{font-weight:700;font-size:20px;color:var(--wine)}#answer p{margin:2px 0}
+#teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:8px}
+.team{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px}
+.team input{border-color:transparent;background:none;font-weight:600;min-height:34px;padding:2px 6px;grid-column:1/3}.team input:hover{border-color:var(--line)}
+.team b{font-size:24px;line-height:34px;padding-right:6px;text-align:right;font-variant-numeric:tabular-nums}
+.team button{min-height:36px;padding:2px 10px;font-size:14px;white-space:nowrap}
+#foot{margin:0}#who{width:260px;flex:0 1 260px}
+#setup>p:first-child{margin:0}.song{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}.song.on{outline:3px solid var(--wine)}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.song .row{margin:8px 0 0}
+.t{width:84px}label.s{display:flex;align-items:center;gap:6px}
+#rc{font-size:19px;color:var(--wine)}#roomMsg{margin:0 0 6px}#board{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;padding:0;margin:0;list-style:none}
+#board li{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 10px;display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center}
+#board li>b{font-size:18px;color:var(--wine)}#board span{overflow-wrap:anywhere}#board button{min-height:34px;padding:2px 10px}
+#board .a{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}#board .a:empty{display:none}#board .a button{font-weight:500;font-size:14px}#board .a .yes{background:#1d6b40;border-color:#1d6b40;color:#fff}
+/* 等人加入時放大，後排才掃得到 */
+.lobby #stage{grid-column:1/-1;aspect-ratio:auto;height:min(56vh,60vw)}.lobby #game>#ctl{grid-column:1/-1}.lobby #scene{display:none}
+.lobby #cover{display:flex;align-items:center;justify-content:center;gap:5%;padding:20px}.lobby #label{position:static;width:auto;font-size:clamp(24px,4.6vw,56px)}.lobby #label small{font-size:.5em}
+#qr{background:#fff;padding:10px;border-radius:10px;height:100%;max-width:55%;aspect-ratio:1}#qr svg{width:100%;height:100%;display:block}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}#game>#ctl{grid-column:1}#teams{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}}
+@media(pointer:coarse){button,.btn,.team button,#board button{min-height:44px}}
 </style></head><body>
-<header><h1>猜詩歌</h1><span id="prog"></span><strong id="rc"></strong><button id="open">開多人房間</button><button id="mode" class="alt">設定歌曲</button></header>
+<header><h1><svg viewBox="0 0 16 24" aria-hidden="true"><path d="M6 0h4v6h6v4h-6v14H6V10H0V6h6z"/></svg>猜詩歌</h1><span id="prog"></span><strong id="rc"></strong><button id="open">開多人房間</button><button id="mode" class="alt">設定歌曲</button></header>
 <main><p id="msg" role="alert" hidden></p>
-<div id="stage"><div id="yt"></div><div id="cover"><div id="disc"></div><div id="qr" hidden></div><div id="label"></div></div></div>
+<div id="stage"><div id="yt"></div><div id="cover"><svg id="scene" viewBox="0 0 640 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#331529"/><stop offset=".5" stop-color="#7c2d4a"/><stop offset=".82" stop-color="#e39a63"/></linearGradient></defs><path fill="url(#sky)" d="M0 0h640v360H0z"/><g id="sun"><circle cx="462" cy="212" r="92" fill="#f3bd73" opacity=".35"/><circle cx="462" cy="212" r="58" fill="#fbdc9b"/></g><path fill="#8f3c50" d="M0 284c90-44 190-40 290-8s230 22 350-26v110H0z"/><path fill="#331529" d="M456 128h12v34h30v12h-30v112h-12V174h-30v-12h30z"/><path fill="#4c1c37" d="M0 330c130-20 250-14 350-36 60-14 160-26 290 22v44H0z"/></svg><div id="qr" hidden></div><div id="label"></div></div></div>
 <section id="game">
- <div id="answer" hidden><h2 id="aTitle"></h2><p id="aWin"></p><p id="aSinger"></p><p id="aAsk"></p></div>
+ <div id="ctl">
  <div class="row"><button id="intro">播前奏（3 分）</button><button id="verse"></button><button id="chorus"></button><button id="stop" class="alt">暫停</button><button id="reveal" class="alt">公布答案</button><button id="next" class="hot">下一首</button></div>
+ <div class="row"><label class="s"><input id="peek" type="checkbox"> 主持人看答案（投影時大家也會看到）</label></div><p id="peekA" hidden></p>
+ <div id="answer" hidden><h2 id="aTitle"></h2><p id="aWin"></p><p id="aSinger"></p><p id="aAsk"></p></div>
+ </div>
  <div id="teams"></div>
  <div id="room" hidden><p id="roomMsg"></p><ol id="board"></ol></div>
- <div class="row"><button id="addTeam" class="alt">加一隊</button><button id="close" class="alt" hidden>結束多人房間</button><button id="restart" class="alt">重新開始</button></div>
+ <div class="row" id="foot"><input id="who" aria-label="要加入的名字" placeholder="名字，多人用逗號分開"><button id="addTeam" class="alt">加入</button><button id="close" class="alt" hidden>結束多人房間</button><button id="restart" class="alt">重新開始</button></div>
 </section>
 <section id="setup" hidden>
  <p>按「試聽」，聽到主歌開頭時按「記下主歌」，副歌也一樣。前奏固定從頭播，不用設定。標示「時間已設好」的歌可以直接玩。</p>
- <div class="row"><button id="check">檢查所有影片</button><label class="s"><input id="any" type="checkbox" style="width:24px;min-height:24px"> 沒設時間的歌也出題（要自己按暫停）</label></div><p id="rep" role="status"></p>
+ <div class="row"><button id="check">檢查所有影片</button><label class="s"><input id="any" type="checkbox"> 沒設時間的歌也出題（要自己按暫停）</label></div><p id="rep" role="status"></p>
  <div class="row"><button id="nextUnset" class="hot">試聽下一首未設定</button><button id="mv">記下主歌（按 1）</button><button id="mc">記下副歌（按 2）</button><strong id="now"></strong></div>
  <div class="row"><label class="s">每段播放 <input id="len" class="t" type="number" min="3" max="60"> 秒</label><button id="add">新增歌曲</button><button id="exp" class="alt">匯出歌單</button><label class="btn alt">匯入歌單<input id="imp" type="file" accept=".json" hidden></label></div>
  <div id="songs"></div>
@@ -143,10 +158,11 @@ function draw(){
  $('verse').textContent=(s&&s.v===null?'接著播到主歌':'播主歌')+'（2 分）';$('chorus').textContent=(s&&s.c===null?'接著播到副歌':'播副歌')+'（1 分）';
  $('verse').disabled=!s||prepping||done||phase==='chorus';$('chorus').disabled=!s||prepping||done;$('reveal').disabled=!s||done;$('stop').disabled=!s;$('next').disabled=!s;
  $('answer').hidden=!done;
+ const by=s?[s.singer,s.group].filter(Boolean).join('，'):'';$('peekA').hidden=!$('peek').checked||!s||done;$('peekA').textContent=s?'答案：'+s.title+(by?'（'+by+'）':''):'';
  if(done&&s){$('aTitle').textContent=s.title;$('aSinger').textContent=s.singer?'主唱：'+s.singer+(s.group?'（'+s.group+'）':''):'演唱：'+(s.group||'未填寫');$('aAsk').textContent='聊一聊：'+asks[at%asks.length]}
- $('teams').hidden=$('addTeam').hidden=!!room;$('room').hidden=$('close').hidden=!room;$('open').hidden=!!room||setup;
+ $('teams').hidden=$('addTeam').hidden=$('who').hidden=!!room;$('room').hidden=$('close').hidden=!room;$('open').hidden=!!room||setup;
  $('rc').textContent=room?'房間 '+code:'';
- const lobby=!!room&&at===0&&phase==='idle'&&!!s;$('qr').hidden=!lobby;$('disc').hidden=lobby;
+ const lobby=!!room&&at===0&&phase==='idle'&&!!s;$('qr').hidden=!lobby;document.body.classList.toggle('lobby',lobby&&!setup);
  if(lobby)label('掃描加入',`房間號碼 ${code}`);
  showWin();
  if(room)board();else teams();
@@ -154,7 +170,7 @@ function draw(){
 function teams(){
  $('teams').replaceChildren(...S.teams.map((t,i)=>{
   const d=document.createElement('div');d.className='team';
-  d.innerHTML='<input aria-label="隊名"><b></b><div class="row"><button class="give"></button><button class="alt" aria-label="扣 1 分">−1</button><button class="alt" aria-label="移除這隊">✕</button></div>';
+  d.innerHTML='<input aria-label="名字"><b></b><button class="give"></button><button class="alt" aria-label="扣 1 分">−1</button><button class="alt" aria-label="移除">✕</button>';
   const [g,m,x]=d.querySelectorAll('button'),n=d.querySelector('input');
   n.value=t.n;n.oninput=()=>{t.n=n.value;save()};d.querySelector('b').textContent=t.s;
   g.textContent=pts()?'答對 +'+pts():'答對';g.disabled=!pts();
@@ -178,7 +194,12 @@ $('reveal').onclick=()=>{
  halt();if(room)return grade();phase='done';draw()};
 $('next').onclick=()=>{halt();say('');at++;phase='idle';draw();push()};
 $('restart').onclick=e=>{const b=e.currentTarget;if(b.textContent!=='確定歸零？'){b.textContent='確定歸零？';setTimeout(()=>b.textContent='重新開始',3000);return}b.textContent='重新開始';S.teams.forEach(t=>t.s=0);save();start()};
-$('addTeam').onclick=()=>{S.teams.push({n:'第'+('一二三四五六七八九十'[S.teams.length]||S.teams.length+1)+'隊',s:0});save();draw()};
+// 可一次加入很多人；沒填名字就加一隊
+$('addTeam').onclick=()=>{const L=$('who').value.split(/[，,、;；]/).map(x=>x.trim()).filter(Boolean);
+ for(const n of L.length?L:['第'+('一二三四五六七八九十'[S.teams.length]||S.teams.length+1)+'隊'])S.teams.push({n,s:0});
+ $('who').value='';save();draw();if(L.length)$('who').focus()};
+$('who').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('addTeam').click()};
+$('peek').checked=false;$('peek').onchange=()=>draw();
 // --- setup
 const count=()=>{$('now').textContent=(cur?'正在聽：'+cur.title+'　':'')+`已設好 ${S.songs.filter(full).length} / ${S.songs.length} 首`};
 // 自己改過連結或時間後，就不再比對專輯版長度
