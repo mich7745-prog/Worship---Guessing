@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>猜詩歌</title>
+<style>
+:root{--bg:#ffd23f;--ink:#1b2559;--card:#fff8dc;--hot:#d8344a;--mid:#f6b91a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+header,main{max-width:1200px;margin:auto;padding:12px 16px}
+header{display:flex;gap:12px;align-items:center;flex-wrap:wrap}h1{font-size:30px;font-weight:900;margin:0;flex:1 0 auto}
+button,.btn{font:inherit;font-weight:700;min-height:46px;padding:8px 18px;border:0;border-radius:12px;background:var(--ink);color:#fff;cursor:pointer;display:inline-flex;align-items:center}
+button.alt,.btn.alt{background:var(--card);color:var(--ink)}button.hot{background:var(--hot)}
+button:disabled{opacity:.35;cursor:not-allowed}:focus-visible{outline:4px solid var(--hot);outline-offset:2px}
+input{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);width:100%}
+#msg{background:var(--hot);color:#fff;padding:10px 16px;border-radius:12px;margin:0 0 12px}
+#stage{position:relative;aspect-ratio:16/9;max-height:52vh;width:100%;background:var(--ink);border-radius:20px;overflow:hidden}
+#stage iframe,#yt{position:absolute;inset:0;width:100%;height:100%;border:0}
+#cover{position:absolute;inset:0;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;gap:5%;padding:20px}
+#disc{height:min(80%,34vw);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--ink) 0 4%,var(--hot) 4.5% 32%,transparent 32.5%),conic-gradient(#3a468a,#111839 12%,#3a468a 25%,#111839 50%,#3a468a 62%,#111839 75%,#3a468a);position:relative}
+#disc::after{content:"♪";position:absolute;left:46%;top:16%;font-size:28px;color:var(--bg)}
+.play #disc{animation:s 3s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.play #disc{animation:none}}
+#label{font-size:clamp(26px,5vw,60px);font-weight:900;line-height:1.15}#label small{display:block;font-size:.45em;font-weight:500;margin-top:.4em}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+#answer h2{font-size:clamp(32px,6vw,60px);line-height:1.1;margin:14px 0 4px}#answer p{margin:4px 0;font-size:22px}
+#teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.team{background:var(--card);border-radius:16px;padding:12px}.team input{border-color:transparent;background:none;font-weight:700}
+.team b{font-size:56px;line-height:1.1;display:block;padding-left:10px;font-variant-numeric:tabular-nums}
+.team .row{margin:6px 0 0;flex-wrap:nowrap}.team .give{flex:1;justify-content:center}
+.song{background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px}.song.on{outline:4px solid var(--ink)}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.song .row{margin:10px 0 0}
+.t{width:84px}label.s{display:flex;align-items:center;gap:6px;white-space:nowrap}
+</style></head><body>
+<header><h1>猜詩歌</h1><span id="prog"></span><button id="mode" class="alt">設定歌曲</button></header>
+<main><p id="msg" role="alert" hidden></p>
+<div id="stage"><div id="yt"></div><div id="cover"><div id="disc"></div><div id="label"></div></div></div>
+<section id="game">
+ <div id="answer" hidden><h2 id="aTitle"></h2><p id="aSinger"></p><p id="aAsk"></p></div>
+ <div class="row"><button id="intro">播前奏（3 分）</button><button id="verse"></button><button id="chorus"></button><button id="stop" class="alt">暫停</button><button id="reveal" class="alt">公布答案</button><button id="next" class="hot">下一首</button></div>
+ <div id="teams"></div>
+ <div class="row"><button id="addTeam" class="alt">加一隊</button><button id="restart" class="alt">重新開始</button></div>
+</section>
+<section id="setup" hidden>
+ <p>按「試聽」，聽到主歌開頭時按「記下主歌」，副歌也一樣。前奏固定從頭播，不用設定。沒設時間的歌也會出題，只是要自己按暫停。</p>
+ <div class="row"><button id="nextUnset" class="hot">試聽下一首未設定</button><button id="mv">記下主歌（按 1）</button><button id="mc">記下副歌（按 2）</button><strong id="now"></strong></div>
+ <div class="row"><label class="s">每段播放 <input id="len" class="t" type="number" min="3" max="60"> 秒</label><button id="add">新增歌曲</button><button id="exp" class="alt">匯出歌單</button><label class="btn alt">匯入歌單<input id="imp" type="file" accept=".json" hidden></label></div>
+ <div id="songs"></div>
+</section></main>
+<script>{
+const $=i=>document.getElementById(i),KEY='guess-worship-1';
+const J='約書亞樂團',P='讚美之泉';
+const base=[
+['如祢','璽恩',J,'kMOg8x7ptz4'],['找到我','璽恩',J,'5hkbct1UPK8'],['我怎麼能沒有你','璽恩',J,'d75fVY-cHnI'],
+['我永遠相信','陳州邦、璽恩',J,'cA21W0hAmQo'],['天父祢都看顧','璽恩、陳州邦',J,'jTUKrkNytFw'],['祢真好','璽恩',J,'Avm0tK8p_mo'],
+['我要愛慕祢','璽恩',J,'F0_FeyRNq8E'],['跳舞','璽恩',J,'elsn-Me3G6c'],['主我獻上生命給你','',J,'F21ahAdONW0'],
+['寶貴十架','陳人彰',P,'0YJZUyVOQVY'],['讓我得見祢的榮面','游智婷、游智偉、鄭懋柔、張恆恩',P,'1l4Gbg5aDao'],
+['一生愛祢','',P,'fgHBHUPiaJI'],['一生敬拜祢','',P,'nGzADKIDf4A'],
+['都指向祢','趙治德',J,'AKm7W0doYLI'],['敬拜的心','趙治德',J,'3k1JbhnNdFs'],['奮戰到底','趙治德',J,'tMbr_DKb1nE'],['小小嬰孩','趙治德',J,'cMOUjxRwEus'],
+['祢是我盼望','陳州邦',J,'5fAOddSSDco'],['聖靈請祢來充滿我心','陳州邦',J,'BVr0nJkHU-g'],['在地如在天','曹之懿、趙治德',J,'adYjXNTljoo'],['讓聖靈工作','曹之懿',J,'DCyoMXMy7ME'],
+['就是現在','曹之懿',J,'CT9Nq2U3jfs'],['跨越','璽恩',J,'n6TCwDnDu9c'],['耶穌','謝思穎',J,'ekBhbf3e62g'],['我獻上讚美','蕭良娣',J,'SGZqN3bCbtc'],
+['在你身邊','周巽光',J,'glmqRXRUibs'],['成為祝福','李安鈞','大衛帳幕的榮耀','K2bdSYim7uI'],['我願降服','璽恩',J,'3J9CplvsURU'],['醫治這地','璽恩',J,'yUCW0wMuAwY'],
+['奇妙的愛','璽恩',J,'ULyb-F9dJjM'],['祢的呼喚','曾晨恩、璽恩',J,'v2mAwWx5Fj0'],['忠心到永遠','璽恩',J,'jO1LtUYZ_28'],['國度屬於祢','璽恩',J,'XZ9U_BzY86E'],
+['我呼求生命','',J,'3E3IUbxGIN4'],['相信擁抱','',J,'iXs-gEWKTbI'],['讓我見證你的奇妙','',J,'6znrxlTBxNM'],['祢愛永遠彰顯','',J,'rNO_A6AIM7Y'],
+['和散那','',J,'8MNo2swpz44'],['榮耀救主','',J,'4Yn-noPUTaw'],['榮美的神','',J,'x6saLtVEd9w'],['奇妙主','',J,'fQoytg_pgE8'],['獻上生命','',J,'14vM6C3JLQw'],['無可取代','',J,'UAuPlnRxdhQ'],
+['恩典之路','',P,'x1vO5G_jDoM'],['雲上太陽','',P,'ibgh0NdXWrI'],['這一生最美的祝福','',P,'2_9WUQq48cI'],['讚美之泉','',P,'x-DysGdCg4k'],
+['我一生要讚美祢','',P,'8pEpoGzHJgY'],['喔！十字架','',P,'4gxxSK5uwts'],['我要歡唱','',P,'Xpf9IX9mXPM'],['我要歌唱','',P,'HYj0YYFzgLY'],['來向耶和華歌唱','',P,'TvRHFJ4xEuw'],
+['我渴望看見','',P,'uRmDdvNJ4hc'],['所有的榮耀歸於祢','',P,'P70_e8xHpdM'],['煉淨我','',P,'7GppzVMPoEo'],['生命活水充滿我','',P,'dD3-QDAOnMg'],['我獻上感謝','',P,'jNeVf7UD68U'],
+['為愛而生','',P,'hSYtcWLUcI8'],['以馬內利','',P,'hWSaYRD6118'],['吹起復興的風','',P,'kCVVVIYwFJI'],['從我興起','',P,'341P7cRTFiU'],['一同齊聲宣揚','',P,'bWPXIdHTVe4'],['這是我們的敬拜','',P,'bWOBTBdURZo'],
+['詩篇二十三篇','','我心旋律','mIogoYw5W_E'],['空谷的回音','','我心旋律','dvtU_zoSmFM'],['最大的是愛','','天韻合唱團','fSEDhfJH8M8'],['哀歌','李卓庭','玻璃海樂團','GK5A8GKAkqQ']
+].map(([title,singer,group,vid])=>({title,singer,group,vid,v:null,c:null}));
+const asks=['這首歌讓你想起什麼時候？','第一次聽到這首歌是在哪裡？','最近一週，有什麼事讓你想感恩？','找一位還不熟的人，一起唱一句副歌。','如果用一首詩歌形容你這週，會是哪首？'];
+let S={lib:2,songs:base,len:12,teams:[{n:'第一隊',s:0},{n:'第二隊',s:0}]};
+const valid=a=>Array.isArray(a)&&a.length&&a.every(x=>x&&typeof x==='object');
+const num=x=>x===null||x===''||!isFinite(x)||x<0?null:+x;
+const clean=a=>a.map(x=>({title:String(x.title||''),singer:String(x.singer||''),group:String(x.group||''),vid:getId(String(x.vid||'')),v:num(x.v??null),c:num(x.c??null)}));
+const getId=s=>{s=s.trim();const m=s.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/);return m?m[1]:/^[\w-]{11}$/.test(s)?s:''};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&valid(d.songs)&&valid(d.teams)){S={...d,songs:clean(d.songs)};if(S.lib!==2){S.songs.push(...base.filter(b=>!S.songs.some(s=>s.vid===b.vid)));S.lib=2}}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const say=t=>{$('msg').textContent=t;$('msg').hidden=!t};
+let player,ready=false,clip=null,order=[],at=0,phase='idle',setup=false,cur=null;
+// --- player
+if(location.protocol==='file:')say('YouTube 不允許直接開檔案播放，請把這個網頁放到網站上再開啟。');
+window.onYouTubeIframeAPIReady=()=>{player=new YT.Player('yt',{playerVars:{rel:0,playsinline:1},events:{
+ onReady(){ready=true},
+ onStateChange(e){document.body.classList.toggle('play',e.data===1)},
+ onError(e){clip=null;say('這部影片無法播放（代碼 '+e.data+'），請到「設定歌曲」換一個連結，或跳下一首。')}}})};
+const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';tag.onerror=()=>say('連不上 YouTube，請檢查網路後重新整理。');document.head.append(tag);
+const load=(vid,start,len)=>{if(!ready){say('播放器還沒準備好，請稍等幾秒再按一次。');return false}say('');clip=len?{start,end:start+len,armed:false}:null;player.loadVideoById({videoId:vid,startSeconds:start});return true};
+const halt=()=>{clip=null;if(ready)player.pauseVideo()};
+setInterval(()=>{if(!clip||!ready)return;const t=player.getCurrentTime();if(Math.abs(t-clip.start)<3)clip.armed=true;if(clip.armed&&t>=clip.end)halt()},150);
+// --- game
+const ok=s=>s.vid&&s.title,full=s=>ok(s)&&s.v!==null&&s.c!==null,song=()=>order[at];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const start=()=>{halt();order=shuffle(S.songs.filter(ok));at=0;phase='idle';draw()};
+const pts=()=>phase==='intro'?3:phase==='verse'?2:phase==='chorus'?1:0;
+const label=(a,b)=>{const s=document.createElement('small');s.textContent=b;$('label').replaceChildren(a,s)};
+function draw(){
+ const s=song(),done=phase==='done';
+ $('game').hidden=setup;$('setup').hidden=!setup;$('mode').textContent=setup?'開始遊戲':'設定歌曲';
+ $('cover').hidden=setup||phase==='done';
+ $('prog').textContent=!setup&&s?`第 ${at+1} 首，共 ${order.length} 首`:'';
+ if(!order.length)label('先設定歌曲','按右上角加入歌曲');
+ else if(!s)label('全部猜完了！',(()=>{const m=Math.max(...S.teams.map(t=>t.s));return S.teams.filter(t=>t.s===m).map(t=>t.n).join('、')+' 以 '+m+' 分領先'})());
+ else if(phase==='idle')label('準備好了嗎？','先聽前奏');
+ else if(phase==='intro')label('前奏','猜對 +3 分');
+ else if(phase==='verse')label('主歌','猜對 +2 分');else label('副歌','猜對 +1 分');
+ $('intro').disabled=!s||done||phase==='verse'||phase==='chorus'||(s.v!==null&&s.v<3);
+ $('verse').textContent=(s&&s.v===null?'接著播到主歌':'播主歌')+'（2 分）';$('chorus').textContent=(s&&s.c===null?'接著播到副歌':'播副歌')+'（1 分）';
+ $('verse').disabled=!s||done||phase==='chorus';$('chorus').disabled=!s||done;$('reveal').disabled=!s||done;$('stop').disabled=!s;$('next').disabled=!s;
+ $('answer').hidden=!done;
+ if(done&&s){$('aTitle').textContent=s.title;$('aSinger').textContent='主唱：'+(s.singer||'未填寫')+(s.group?'（'+s.group+'）':'');$('aAsk').textContent='聊一聊：'+asks[at%asks.length]}
+ teams();
+}
+function teams(){
+ $('teams').replaceChildren(...S.teams.map((t,i)=>{
+  const d=document.createElement('div');d.className='team';
+  d.innerHTML='<input aria-label="隊名"><b></b><div class="row"><button class="give"></button><button class="alt" aria-label="扣 1 分">−1</button><button class="alt" aria-label="移除這隊">✕</button></div>';
+  const [g,m,x]=d.querySelectorAll('button'),n=d.querySelector('input');
+  n.value=t.n;n.oninput=()=>{t.n=n.value;save()};d.querySelector('b').textContent=t.s;
+  g.textContent=pts()?'答對 +'+pts():'答對';g.disabled=!pts();
+  g.onclick=()=>{t.s+=pts();phase='done';halt();save();draw()};
+  m.onclick=()=>{t.s=Math.max(0,t.s-1);save();draw()};
+  x.disabled=S.teams.length<2;x.onclick=()=>{if(t.s&&x.textContent!=='確定？'){x.textContent='確定？';return}S.teams.splice(i,1);save();draw()};
+  return d}));
+}
+$('intro').onclick=()=>{const s=song();if(load(s.vid,0,s.v?Math.min(S.len,s.v):S.len)){phase='intro';draw()}};
+// 沒標時間的段落：從目前位置接著播，不自動停，由主持人按暫停
+const seg=(k,name)=>()=>{const s=song();let go=true;
+ if(s[k]!==null)go=load(s.vid,s[k],S.len);
+ else if(phase==='idle')go=load(s.vid,0);
+ else{clip=null;player.playVideo()}
+ if(go){phase=name;draw()}};
+$('verse').onclick=seg('v','verse');$('chorus').onclick=seg('c','chorus');
+$('stop').onclick=halt;
+$('reveal').onclick=()=>{
+ // 沒播過就公布時，先載入這首，避免露出上一首的畫面
+ if(phase==='idle'&&ready)player.cueVideoById(song().vid);
+ halt();phase='done';draw()};
+$('next').onclick=()=>{halt();say('');at++;phase='idle';draw()};
+$('restart').onclick=e=>{const b=e.currentTarget;if(b.textContent!=='確定歸零？'){b.textContent='確定歸零？';setTimeout(()=>b.textContent='重新開始',3000);return}b.textContent='重新開始';S.teams.forEach(t=>t.s=0);save();start()};
+$('addTeam').onclick=()=>{S.teams.push({n:'第'+('一二三四五六七八九十'[S.teams.length]||S.teams.length+1)+'隊',s:0});save();draw()};
+// --- setup
+const count=()=>{$('now').textContent=(cur?'正在聽：'+cur.title+'　':'')+`已設好 ${S.songs.filter(full).length} / ${S.songs.length} 首`};
+const rowOf=s=>$('songs').children[S.songs.indexOf(s)];
+function list(){
+ $('len').value=S.len;
+ $('songs').replaceChildren(...S.songs.map((s,i)=>{
+  const d=document.createElement('div');d.className='song'+(cur===s?' on':'');
+  d.innerHTML='<div class="f"><input placeholder="歌名" aria-label="歌名"><input placeholder="主唱" aria-label="主唱"><input placeholder="團體" aria-label="團體"><input placeholder="YouTube 連結" aria-label="YouTube 連結"></div><div class="row"><button>試聽</button><button class="alt">記下主歌</button><label class="s"><input class="t" type="number" min="0" step="0.5" aria-label="主歌秒數">秒</label><button class="alt">記下副歌</button><label class="s"><input class="t" type="number" min="0" step="0.5" aria-label="副歌秒數">秒</label><button class="alt">刪除</button><strong></strong></div>';
+  const [a,b,c,v,tv,tc]=d.querySelectorAll('input'),[play,mv,mc,del]=d.querySelectorAll('button'),st=d.querySelector('strong');
+  const stat=()=>{st.textContent=full(s)?'時間已設好':ok(s)?'可玩，未設時間':'缺歌名或連結';count()};
+  const put=()=>{tv.value=s.v??'';tc.value=s.c??'';stat();save()};
+  a.value=s.title;b.value=s.singer;c.value=s.group;v.value=s.vid;put();
+  a.oninput=()=>{s.title=a.value.trim();stat();save()};b.oninput=()=>{s.singer=b.value.trim();save()};c.oninput=()=>{s.group=c.value.trim();save()};
+  v.onchange=()=>{const id=getId(v.value);if(id!==s.vid){s.vid=id;s.v=s.c=null;if(cur===s)cur=null}say(id||!v.value?'':'看不懂這個 YouTube 連結，請再貼一次。');put()};
+  tv.onchange=()=>{s.v=num(tv.value);put()};tc.onchange=()=>{s.c=num(tc.value);put()};
+  play.onclick=()=>{if(!s.vid)return say('請先貼上 YouTube 連結。');if(load(s.vid,0)){cur=s;document.querySelectorAll('.song').forEach(e=>e.classList.toggle('on',e===d));count();$('stage').scrollIntoView({block:'start'})}};
+  const mark=k=>()=>{if(cur!==s)return say('請先按這首歌的「試聽」。');s[k]=Math.max(0,Math.round((player.getCurrentTime()-.5)*2)/2);put()};
+  mv.onclick=mark('v');mc.onclick=mark('c');
+  del.onclick=()=>{if(del.textContent!=='確定刪除？'){del.textContent='確定刪除？';return}if(cur===s){halt();cur=null}S.songs.splice(i,1);save();list()};
+  return d}));
+}
+$('nextUnset').onclick=()=>{const n=S.songs.length,i=S.songs.indexOf(cur);for(let k=1;k<=n;k++){const s=S.songs[(i+k)%n];if(ok(s)&&!full(s))return rowOf(s).querySelectorAll('button')[0].click()}say('每首歌的時間都設好了。')};
+const quick=n=>()=>cur?rowOf(cur).querySelectorAll('button')[n].click():say('請先按「試聽下一首未設定」。');
+$('mv').onclick=quick(1);$('mc').onclick=quick(2);
+addEventListener('keydown',e=>{if(!setup||e.repeat||/INPUT/.test(e.target.tagName))return;if(e.key==='1')$('mv').click();if(e.key==='2')$('mc').click()});
+$('mode').onclick=()=>{setup=!setup;cur=null;if(setup){halt();list();draw()}else start()};
+$('len').onchange=()=>{S.len=Math.min(60,Math.max(3,+$('len').value||12));$('len').value=S.len;save()};
+$('add').onclick=()=>{S.songs.unshift({title:'',singer:'',group:'',vid:'',v:null,c:null});save();list();$('songs').querySelector('input').focus()};
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S.songs,null,1)],{type:'application/json'}));a.download='詩歌歌單.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!valid(d))throw 0;S.songs=clean(d);cur=null;save();list();say('')}catch{say('這個檔案不是歌單，沒有匯入。')}};
+start();
+}</script></body></html>
