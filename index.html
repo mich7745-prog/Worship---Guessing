@@ -67,7 +67,9 @@ const valid=a=>Array.isArray(a)&&a.length&&a.every(x=>x&&typeof x==='object');
 const num=x=>x===null||x===''||!isFinite(x)||x<0?null:+x;
 const clean=a=>a.map(x=>({title:String(x.title||''),singer:String(x.singer||''),group:String(x.group||''),vid:getId(String(x.vid||'')),v:num(x.v??null),c:num(x.c??null),...(num(x.D??null)?{D:+x.D,alts:(Array.isArray(x.alts)?x.alts:[]).map(i=>getId(String(i))).filter(Boolean)}:{}),...(x.okv?{okv:true}:{}),...(x.bad?{bad:String(x.bad)}:{})}));
 const getId=s=>{s=s.trim();const m=s.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/);return m?m[1]:/^[\w-]{11}$/.test(s)?s:''};
-try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&valid(d.songs)&&valid(d.teams)){S={...d,songs:clean(d.songs)};if(S.lib!==6){if(!(S.lib>=4))merge(S.songs);S.songs=S.songs.filter(s=>((s.v!==null&&s.c!==null)||!OLD.has(s.vid))&&(!s.D||timed.some(t=>N(t.title)===N(s.title))));S.lib=6}}}catch{}
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&valid(d.songs)&&valid(d.teams)){S={...d,songs:clean(d.songs)};if(S.lib!==6){if(!(S.lib>=4))merge(S.songs);S.songs=S.songs.filter(s=>((s.v!==null&&s.c!==null)||!OLD.has(s.vid))&&(!s.D||timed.some(t=>N(t.title)===N(s.title))));S.lib=6}
+ // 內建歌有新的候選影片時，補進已存的歌單並重新比對
+ for(const s of S.songs){const t=s.D&&!s.okv&&timed.find(t=>N(t.title)===N(s.title));if(t&&t.alts.some(i=>!s.alts.includes(i))){s.alts=[...new Set([...t.alts,...s.alts])];delete s.bad}}}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const say=t=>{$('msg').textContent=t;$('msg').hidden=!t};
 let player,ready=false,clip=null,order=[],at=0,phase='idle',setup=false,cur=null;
