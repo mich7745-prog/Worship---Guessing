@@ -2,7 +2,7 @@
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyC_4kMAwTHcp4xkt0TltVhmAXYp0PIoNMs",
   authDomain: "worship-guessing.firebaseapp.com",
-  databaseURL: "", // 建立 Realtime Database 後，把 https:// 開頭的網址填在這裡
+  databaseURL: "https://worship-guessing-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "worship-guessing",
   storageBucket: "worship-guessing.firebasestorage.app",
   messagingSenderId: "215785500391",
