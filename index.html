@@ -134,7 +134,7 @@ function draw(){
  else if(phase==='idle')label('準備好了嗎？','先聽前奏');
  else if(phase==='intro')label('前奏','猜對 +3 分');
  else if(phase==='verse')label('主歌','猜對 +2 分');else label('副歌','猜對 +1 分');
- $('intro').disabled=!s||prepping||done||phase==='verse'||phase==='chorus'||(s.v!==null&&s.v<3);
+ $('intro').disabled=!s||prepping||done||phase==='verse'||phase==='chorus'||(s.v!==null&&(s.i??s.v)<3);
  $('verse').textContent=(s&&s.v===null?'接著播到主歌':'播主歌')+'（2 分）';$('chorus').textContent=(s&&s.c===null?'接著播到副歌':'播副歌')+'（1 分）';
  $('verse').disabled=!s||prepping||done||phase==='chorus';$('chorus').disabled=!s||prepping||done;$('reveal').disabled=!s||done;$('stop').disabled=!s;$('next').disabled=!s;
  $('answer').hidden=!done;
