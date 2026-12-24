@@ -75,7 +75,7 @@ try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&valid(d.songs)&&valid(d.
  if(S.lib!==8){S.songs=S.songs.filter(s=>s.vid!=='hBWOxgicrVw');S.lib=8}
  // 內建歌有新的候選影片時，補進已存的歌單並重新比對
  for(const s of S.songs){const t=s.D&&!s.okv&&timed.find(t=>N(t.title)===N(s.title));
-  if(t&&!t.D){delete s.D;delete s.alts;delete s.bad;Object.assign(s,{vid:t.vid,v:t.v,c:t.c})}
+  if(t&&!t.D){delete s.D;delete s.alts;delete s.bad;Object.assign(s,{vid:t.vid,v:t.v,c:t.c,...(t.i?{i:t.i}:{})})}
   else if(t&&t.alts.some(i=>!s.alts.includes(i))){s.alts=[...new Set([...t.alts,...s.alts])];delete s.bad}}}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const say=t=>{$('msg').textContent=t;$('msg').hidden=!t};

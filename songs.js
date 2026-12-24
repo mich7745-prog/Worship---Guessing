@@ -4,7 +4,7 @@
 window.TIMED=[
 ["恩典之路", "", "讚美之泉", 262.0, 36.8, 69.3, ["mFmxiSiR0TE", "Sw5ViG7YRHg", "fm6Swox0zaY", "x1vO5G_jDoM", "0Q444bzsehU", "wh6WwSrlkhw", "66O0lpRmHNw"]],
 ["雲上太陽", "", "讚美之泉", 285.0, 38.0, 90.0, ["mSW_leWI_bc", "ibgh0NdXWrI", "nwQBFFIPmr0"]],
-["這一生最美的祝福", "", "讚美之泉", 254.0, 8.5, 41.9, ["C0LwQVVEvS8", "a5fiSWxNvZM", "WFFehNHtlsw", "Yci7Kd29wKk", "f0Fr0_EASCA", "P8_p9ONeyls", "__Yw4EojopU", "Mt_gFStGDAI", "neW0xVroNNs", "2_9WUQq48cI"]],
+["這一生最美的祝福", "", "讚美之泉", null, 15, 43, ["P8_p9ONeyls"], 9],
 ["寶貴十架", "陳人彰", "讚美之泉", 255.0, 12.5, 52.0, ["0YJZUyVOQVY", "izOAxx2bRIc"]],
 ["愛中相遇", "", "讚美之泉", 304.0, 32.4, 90.1, ["B1Rzt6h1uHc", "6-Dq2urU1cU", "_1qAkP0M87I"]],
 ["我們愛（讓世界不一樣）", "", "讚美之泉", 316.0, 20.7, 78.2, ["aql6_i7swRM", "vAGcc8XE4d0", "7Lop1DyVSMk", "z4dS8Bhzf5k"]],
@@ -14,7 +14,7 @@ window.TIMED=[
 ["住在祢裡面", "", "讚美之泉", 193.0, 14.1, 71.4, ["IKGazOdWmH4", "sgoOBciWesg"]],
 ["神羔羊", "", "讚美之泉", 260.0, 13.2, 64.9, ["byWidixIwBE", "3hWhkWIoed0", "u1oZG23ub7E"]],
 ["我的生命獻給祢", "", "讚美之泉", 305.0, 27.4, 59.0, ["RSDdykHp-Wc", "mz3fPfhw3mM", "NyD13ouybwg"]],
-["在這裡", "", "讚美之泉", 207.0, 14.1, 38.8, ["tzf7VCIpnsw", "nJBLeMrhu9w", "BsEWv5HvmZk"]],
+["在這裡", "鄭懋柔", "讚美之泉", null, 15, 39, ["nJBLeMrhu9w"]],
 ["安靜", "", "讚美之泉", 290.0, 31.9, 109.2, ["w5Rz0Dj_X1g", "qg6uj8nmHdY", "i7rAECW21zw"]],
 ["這是我們的敬拜", "", "讚美之泉", 325.0, 7.3, 74.5, ["_rRshdNtJnU", "k0e7VVu3th8", "DBY25RYlfwk", "bWOBTBdURZo"]],
 ["十架的愛", "", "讚美之泉", 334.0, 27.6, 85.1, ["npXSsd_TO4A", "dACk-PK8Jqk", "CKUon8m4HLI", "TvxmrpLBKqw", "sQOx7F7GKwc"]],
