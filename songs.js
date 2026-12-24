@@ -4,7 +4,6 @@
 window.TIMED=[
 ["恩典之路", "", "讚美之泉", 262.0, 36.8, 69.3, ["mFmxiSiR0TE", "Sw5ViG7YRHg", "fm6Swox0zaY", "x1vO5G_jDoM", "0Q444bzsehU", "wh6WwSrlkhw", "66O0lpRmHNw"]],
 ["雲上太陽", "", "讚美之泉", 285.0, 38.0, 90.0, ["mSW_leWI_bc", "ibgh0NdXWrI", "nwQBFFIPmr0"]],
-["這一生最美的祝福", "", "讚美之泉", null, 15, 43, ["P8_p9ONeyls"], 9],
 ["寶貴十架", "陳人彰", "讚美之泉", 255.0, 12.5, 52.0, ["0YJZUyVOQVY", "izOAxx2bRIc"]],
 ["愛中相遇", "", "讚美之泉", 304.0, 32.4, 90.1, ["B1Rzt6h1uHc", "6-Dq2urU1cU", "_1qAkP0M87I"]],
 ["我們愛（讓世界不一樣）", "", "讚美之泉", 316.0, 20.7, 78.2, ["aql6_i7swRM", "vAGcc8XE4d0", "7Lop1DyVSMk", "z4dS8Bhzf5k"]],

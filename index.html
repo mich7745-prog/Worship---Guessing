@@ -79,20 +79,20 @@ const merge=(a,from=timed)=>{for(const t of from){const s=a.find(x=>N(x.title)==
 // 早期內建、分不出主歌和副歌的歌，從已存的歌單移除
 const OLD=new Set('kMOg8x7ptz4 5hkbct1UPK8 d75fVY-cHnI cA21W0hAmQo jTUKrkNytFw Avm0tK8p_mo F0_FeyRNq8E elsn-Me3G6c F21ahAdONW0 0YJZUyVOQVY 1l4Gbg5aDao fgHBHUPiaJI nGzADKIDf4A AKm7W0doYLI 3k1JbhnNdFs tMbr_DKb1nE cMOUjxRwEus 5fAOddSSDco BVr0nJkHU-g adYjXNTljoo DCyoMXMy7ME CT9Nq2U3jfs n6TCwDnDu9c ekBhbf3e62g SGZqN3bCbtc glmqRXRUibs K2bdSYim7uI 3J9CplvsURU yUCW0wMuAwY ULyb-F9dJjM v2mAwWx5Fj0 jO1LtUYZ_28 XZ9U_BzY86E 3E3IUbxGIN4 iXs-gEWKTbI 6znrxlTBxNM rNO_A6AIM7Y 8MNo2swpz44 4Yn-noPUTaw x6saLtVEd9w fQoytg_pgE8 14vM6C3JLQw UAuPlnRxdhQ x1vO5G_jDoM ibgh0NdXWrI 2_9WUQq48cI x-DysGdCg4k 8pEpoGzHJgY 4gxxSK5uwts Xpf9IX9mXPM HYj0YYFzgLY TvRHFJ4xEuw uRmDdvNJ4hc P70_e8xHpdM 7GppzVMPoEo dD3-QDAOnMg jNeVf7UD68U hSYtcWLUcI8 hWSaYRD6118 kCVVVIYwFJI 341P7cRTFiU bWPXIdHTVe4 bWOBTBdURZo mIogoYw5W_E dvtU_zoSmFM fSEDhfJH8M8 GK5A8GKAkqQ'.split(' '));
 const asks=['這首歌讓你想起什麼時候？','第一次聽到這首歌是在哪裡？','最近一週，有什麼事讓你想感恩？','找一位還不熟的人，一起唱一句副歌。','如果用一首詩歌形容你這週，會是哪首？'];
-let S={lib:10,seen:timed.map(t=>N(t.title)),any:false,songs:merge([]),len:30,teams:[{n:'第一隊',s:0},{n:'第二隊',s:0}]};
+let S={lib:11,seen:timed.map(t=>N(t.title)),any:false,songs:merge([]),len:30,teams:[{n:'第一隊',s:0},{n:'第二隊',s:0}]};
 const valid=a=>Array.isArray(a)&&a.length&&a.every(x=>x&&typeof x==='object');
 const num=x=>x===null||x===''||!isFinite(x)||x<0?null:+x;
 const clean=a=>a.map(x=>({title:String(x.title||''),singer:String(x.singer||''),group:String(x.group||''),vid:getId(String(x.vid||'')),v:num(x.v??null),c:num(x.c??null),...(num(x.i??null)?{i:+x.i}:{}),...(num(x.D??null)?{D:+x.D,alts:(Array.isArray(x.alts)?x.alts:[]).map(i=>getId(String(i))).filter(Boolean)}:{}),...(x.okv?{okv:true}:{}),...(x.bad?{bad:String(x.bad)}:{})}));
 const getId=s=>{s=s.trim();const m=s.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/);return m?m[1]:/^[\w-]{11}$/.test(s)?s:''};
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&valid(d.songs)&&valid(d.teams)){S={...d,songs:clean(d.songs)};if(!(S.lib>=6)){if(!(S.lib>=4))merge(S.songs);S.songs=S.songs.filter(s=>((s.v!==null&&s.c!==null)||!OLD.has(s.vid))&&(!s.D||timed.some(t=>N(t.title)===N(s.title))));S.lib=6}
  // 只補上這份歌單還沒看過的內建歌，使用者刪掉的歌不會跑回來（第 6 版以前有 37 首）
- const seen=new Set(Array.isArray(S.seen)?S.seen:timed.slice(0,37).map(t=>N(t.title)));
+ const seen=new Set(Array.isArray(S.seen)?S.seen:timed.slice(0,36).map(t=>N(t.title)));
  merge(S.songs,timed.filter(t=>!seen.has(N(t.title))));S.seen=[...new Set([...seen,...timed.map(t=>N(t.title))])];
  // 內建歌單後來刪掉的歌
- if(!(S.lib>=10))S.songs=S.songs.filter(s=>!['hBWOxgicrVw','lhlK-BqIOJ0'].includes(s.vid));
+ if(!(S.lib>=11))S.songs=S.songs.filter(s=>!['hBWOxgicrVw','lhlK-BqIOJ0'].includes(s.vid)&&N(s.title)!=='這一生最美的祝福');
  // len 以前是每段的秒數，現在只管副歌
  if(!(S.lib>=9))S.len=30;
- S.lib=10;
+ S.lib=11;
  // 內建歌有新的候選影片時，補進已存的歌單並重新比對
  for(const s of S.songs){const t=s.D&&!s.okv&&timed.find(t=>N(t.title)===N(s.title));
   if(t&&!t.D){delete s.D;delete s.alts;delete s.bad;Object.assign(s,{vid:t.vid,v:t.v,c:t.c,...(t.i?{i:t.i}:{})})}
