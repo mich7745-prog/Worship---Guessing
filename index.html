@@ -44,6 +44,8 @@ main>*,#game>*{grid-column:1/-1}#game{display:contents}
 .lobby #stage{grid-column:1/-1;aspect-ratio:auto;height:min(56vh,60vw)}.lobby #game>#ctl{grid-column:1/-1}.lobby #scene{display:none}
 .lobby #cover{display:flex;align-items:center;justify-content:center;gap:5%;padding:20px}.lobby #label{position:static;width:auto;font-size:clamp(24px,4.6vw,56px)}.lobby #label small{font-size:.5em}
 #qr{background:#fff;padding:10px;border-radius:10px;height:100%;max-width:55%;aspect-ratio:1}#qr svg{width:100%;height:100%;display:block}
+/* 電腦上一排 5 個，15 個剛好一個畫面 */
+@media(min-width:1000px){#teams{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.team{padding:9px;gap:6px}.team input{font-size:18px}.team b{font-size:30px;line-height:38px}.team button{min-height:42px;font-size:16px}}
 @media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}#game>#ctl{grid-column:1}#teams{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}}
 @media(pointer:coarse){button,.btn,.team button,#board button{min-height:44px}}
 </style></head><body>
