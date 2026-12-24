@@ -13,6 +13,11 @@ button{border:0;background:#6b2140;color:#fff;font-weight:700}button:disabled{op
 :focus-visible{outline:3px solid #e9b44c;outline-offset:2px}
 #top{display:flex;justify-content:space-between;font-weight:700}
 #err{background:#b3261e;color:#fff;padding:10px 14px;border-radius:12px}
+/* 公布答案時放大跳出 */
+.done #h{font-size:clamp(44px,14vw,72px);animation:pop .6s cubic-bezier(.2,1.7,.4,1)}.done #p{font-size:20px;animation:up .6s .3s both}
+.win{background:#6b2140;color:#fff;border-color:#e9b44c}.win #h{color:#e9b44c}.win svg{fill:#e9b44c}
+@keyframes pop{from{opacity:0;transform:scale(.3)}}@keyframes up{from{opacity:0;transform:translateY(20px)}}
+@media(prefers-reduced-motion:reduce){.done #h,.done #p{animation:none}}
 </style></head><body><main>
 <svg viewBox="0 0 16 24" height="34" fill="#6b2140" aria-hidden="true"><path d="M6 0h4v6h6v4h-6v14H6V10H0V6h6z"/></svg>
 <div id="top"><span id="who"></span><span id="score"></span></div>
@@ -28,7 +33,8 @@ const err=t=>{$('err').textContent=t;$('err').hidden=!t};
 let db,uid,room,names={},results={},state,seen=false,mine={},shown=null,offs=[],online=true;
 const L={intro:['前奏',3],verse:['主歌',2],chorus:['副歌',1]};
 function draw(){
- const inRoom=!!names[uid];
+ const inRoom=!!names[uid],fin=inRoom&&state?.phase==='done';
+ document.body.classList.toggle('done',fin);document.body.classList.toggle('win',fin&&!!results[state.round]?.[uid]);
  $('join').hidden=inRoom;$('ans').hidden=true;
  $('who').textContent=inRoom?names[uid]:'';
  const r=Common.rank(names,results),i=r.findIndex(x=>x.u===uid);

@@ -47,6 +47,19 @@ main>*,#game>*{grid-column:1/-1}#game{display:contents}
 /* 電腦上一排 5 個，15 個剛好一個畫面 */
 @media(min-width:1000px){#teams{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.team{padding:9px;gap:6px}.team input{font-size:18px}.team b{font-size:30px;line-height:38px}.team button{min-height:42px;font-size:16px}}
 @media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}#game>#ctl{grid-column:1}#teams{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}}
+/* 公布答案的大畫面 */
+#big{position:fixed;inset:0;z-index:9;overflow:hidden;background:linear-gradient(#331529,#7c2d4a 55%,#e39a63 92%);color:#fff;text-align:center;display:grid;grid-template-rows:1fr auto;padding:3vh 5vw 2.5vh;animation:in .35s}
+#big svg{position:absolute;inset:0;width:100%;height:100%}#bSun{animation:rise 1.3s cubic-bezier(.2,.8,.3,1) both}#bRays{transform-origin:640px 560px;animation:turn 60s linear infinite}
+#bTxt{position:relative;align-self:start;padding-top:5vh}#bTxt p{margin:0;animation:up .6s both}
+#bTitle{font-size:clamp(40px,min(calc(86vw / var(--n)),24vh),220px);line-height:1.12;margin:0;font-weight:900;overflow-wrap:anywhere}
+#bTitle span{display:inline-block;white-space:pre;animation:pop .6s cubic-bezier(.2,1.7,.4,1) both;animation-delay:calc(.35s + var(--i)*.09s)}
+#big #bWin{font-size:clamp(26px,min(5.4vw,9vh),76px);font-weight:900;line-height:1.25;color:var(--gold);margin:1.5vh 0 .5vh;overflow-wrap:anywhere;animation:pop .7s cubic-bezier(.2,1.7,.4,1) both;animation-delay:var(--d)}
+#big #bBy{font-size:clamp(17px,2.2vw,30px);animation-delay:calc(var(--d) + .3s)}
+#bBtn{position:relative;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}#bBtn button{font-size:19px;min-height:52px;padding:8px 26px}
+.bit{position:absolute;top:-4vh;width:12px;height:18px;border-radius:2px;animation:fall 3.4s linear both}
+@keyframes in{from{opacity:0}}@keyframes rise{from{transform:translateY(260px)}}@keyframes turn{to{transform:rotate(1turn)}}@keyframes up{from{opacity:0;transform:translateY(24px)}}
+@keyframes pop{from{opacity:0;transform:scale(.2)}}@keyframes fall{to{transform:translate(var(--x),112vh) rotate(var(--r))}}
+@media(prefers-reduced-motion:reduce){#big,#big *{animation:none!important}.bit{display:none}}
 @media(pointer:coarse){button,.btn,.team button,#board button{min-height:44px}}
 </style></head><body>
 <header><h1><svg viewBox="0 0 16 24" aria-hidden="true"><path d="M6 0h4v6h6v4h-6v14H6V10H0V6h6z"/></svg>猜詩歌</h1><span id="prog"></span><strong id="rc"></strong><button id="open">開多人房間</button><button id="mode" class="alt">設定歌曲</button></header>
@@ -69,6 +82,8 @@ main>*,#game>*{grid-column:1/-1}#game{display:contents}
  <div class="row"><label class="s">副歌播放 <input id="len" class="t" type="number" min="3" max="60"> 秒</label><button id="add">新增歌曲</button><button id="exp" class="alt">匯出歌單</button><label class="btn alt">匯入歌單<input id="imp" type="file" accept=".json" hidden></label></div>
  <div id="songs"></div>
 </section></main>
+<div id="big" role="dialog" aria-label="公布答案" hidden><svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g id="bSun"><g id="bRays" fill="#fbdc9b" opacity=".13"><path d="M640 560L490 -932L789 -932z"/><path d="M640 560L1256 -807L1515 -657z"/><path d="M640 560L1857 -315L2007 -56z"/><path d="M640 560L2132 410L2132 709z"/><path d="M640 560L2007 1176L1857 1435z"/><path d="M640 560L1515 1777L1256 1927z"/><path d="M640 560L789 2052L490 2052z"/><path d="M640 560L23 1927L-235 1777z"/><path d="M640 560L-577 1435L-727 1176z"/><path d="M640 560L-852 709L-852 410z"/><path d="M640 560L-727 -56L-577 -315z"/><path d="M640 560L-235 -657L23 -807z"/></g><circle cx="640" cy="560" r="150" fill="#f3bd73" opacity=".4"/><circle cx="640" cy="560" r="105" fill="#fbdc9b"/></g><path fill="#8f3c50" d="M0 640c200-70 380-50 620-14s460 20 660-50v144H0z"/><path fill="#331529" d="M631 440h18v48h44v18h-44v170h-18V506h-44v-18h44z"/><path fill="#4c1c37" d="M0 700c260-20 430-60 640-60s400 30 640 54v26H0z"/></svg>
+<div id="bTxt"><h2 id="bTitle"></h2><p id="bWin"></p><p id="bBy"></p></div><div id="bBtn"><button id="bNext" class="hot">下一首</button><button id="bClose" class="alt">看計分</button></div></div>
 <script src="vendor/firebase-app-compat.js"></script><script src="vendor/firebase-auth-compat.js"></script><script src="vendor/firebase-database-compat.js"></script><script src="vendor/qrcode.js"></script>
 <script src="songs.js"></script><script src="config.js"></script><script src="common.js"></script>
 <script>{
@@ -148,6 +163,22 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 const start=()=>{halt();if(room){order=shuffle(S.songs.filter(can));at=0;phase='idle';game=Date.now();draw();return push({answers:null,results:null,starts:null})}order=shuffle(S.songs.filter(can));at=0;phase='idle';draw();prep()};
 const pts=()=>phase==='intro'?3:phase==='verse'?2:phase==='chorus'?1:0;
 const label=(a,b)=>{const s=document.createElement('small');s.textContent=b;$('label').replaceChildren(a,s)};
+// 公布答案的大畫面：每題只跳出一次，關掉後可以看計分或改判
+let bigFor=null,won=null;
+const winText=()=>room?$('aWin').textContent:won?`${won.n} 答對了！+${won.p}`:'';
+function big(s){
+ bigFor=s;const T=s.title.match(/[A-Za-z0-9'’]+ ?|[^]/gu),len=[...s.title].reduce((n,c)=>n+(/[ -~]/.test(c)?.62:1),0);
+ $('bTitle').style.setProperty('--n',Math.max(4,len+.4));$('bTitle').setAttribute('aria-label',s.title);
+ $('bTitle').replaceChildren(...T.map((c,i)=>{const e=document.createElement('span');e.textContent=c;e.style.setProperty('--i',i);e.ariaHidden='true';return e}));
+ $('big').style.setProperty('--d',(.7+T.length*.09)+'s');
+ $('bBy').textContent=$('aSinger').textContent;$('bWin').textContent=winText();
+ $('big').querySelectorAll('.bit').forEach(e=>e.remove());
+ if(room?Object.keys(R.results?.[at]||{}).length:won)for(let i=0;i<46;i++){const e=document.createElement('i');e.className='bit';
+  e.style.cssText=`left:${Math.random()*100}%;background:${['#e9b44c','#fff','#f08a7a','#fbdc9b'][i%4]};--x:${Math.random()*200-100}px;--r:${Math.random()*1400-700}deg;animation-delay:${.6+T.length*.09+Math.random()*1.2}s`;$('big').append(e)}
+ $('big').hidden=false;$('bNext').focus({preventScroll:true})}
+$('bClose').onclick=()=>{$('big').hidden=true};
+$('bNext').onclick=()=>$('next').click();
+addEventListener('keydown',e=>{if(e.key==='Escape')$('big').hidden=true});
 function draw(){
  const s=song(),done=phase==='done';
  $('game').hidden=setup;$('setup').hidden=!setup;$('mode').textContent=setup?'開始遊戲':'設定歌曲';
@@ -170,6 +201,7 @@ function draw(){
  const lobby=!!room&&at===0&&phase==='idle'&&!!s;$('qr').hidden=!lobby;document.body.classList.toggle('lobby',lobby&&!setup);
  if(lobby)label('掃描加入',`房間號碼 ${code}`);
  showWin();
+ if(!done||setup||!s){$('big').hidden=true;bigFor=won=null}else if(bigFor!==s)big(s);
  if(room)board();else teams();
 }
 function teams(){
@@ -179,7 +211,7 @@ function teams(){
   const [g,m,x]=d.querySelectorAll('button'),n=d.querySelector('input');
   n.value=t.n;n.oninput=()=>{t.n=n.value;save()};d.querySelector('b').textContent=t.s;
   g.textContent=pts()?'答對 +'+pts():'答對';g.disabled=!pts();
-  g.onclick=()=>{t.s+=pts();phase='done';halt();save();draw()};
+  g.onclick=()=>{won={n:t.n,p:pts()};t.s+=pts();phase='done';halt();save();draw()};
   m.onclick=()=>{t.s=Math.max(0,t.s-1);save();draw()};
   x.disabled=S.teams.length<2;x.onclick=()=>{if(t.s&&x.textContent!=='確定？'){x.textContent='確定？';return}S.teams.splice(i,1);save();draw()};
   return d}));
@@ -260,7 +292,7 @@ let busy=false;
 // 這一題所有答對的作答，最早送出的在前
 const hits=()=>{const s=song(),o=[];if(s)for(const ph in PT)for(const [u,a] of Object.entries(R.answers?.[`${at}-${ph}`]||{}))if(R.names?.[u]&&right(a.t,s))o.push({u,ph,at:a.at});return o.sort((a,b)=>a.at-b.at)};
 const hit=()=>!!PT[phase]&&hits().length>0;
-const showWin=()=>{const w=Object.entries(R.results?.[at]||{}).filter(([u])=>R.names?.[u]).map(([u,x])=>`${R.names[u]} +${x.p}`);$('aWin').hidden=!room;$('aWin').textContent=w.length?'答對了！'+w.join('、'):'這題沒有人答對'};
+const showWin=()=>{const w=Object.entries(R.results?.[at]||{}).filter(([u])=>R.names?.[u]).map(([u,x])=>`${R.names[u]} +${x.p}`);$('aWin').hidden=!room;$('aWin').textContent=w.length?'答對了！'+w.join('、'):'這題沒有人答對';$('bWin').textContent=winText()};
 async function grade(){
  if(busy)return;busy=true;halt();$('reveal').disabled=$('next').disabled=true;
  try{

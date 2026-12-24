@@ -173,5 +173,6 @@ window.TIMED=[
 ["疼愛我的天父", "陳宇信", "蒙福後裔", null, 9, 61, ["1UA_n83_XM4"]],
 ["我要愛慕祢", "巫詠歡", "跨越敬拜", null, 14, 72, ["2IJbuIeyQog"]],
 ["在祢沒有難成的事", "", "The Hope", null, 24, 67, ["rUvwUc2_66s"]],
-["都指向祢", "", "HTBB 敬拜", null, 15, 58, ["a9VaSXZmmAM"]]
+["都指向祢", "", "HTBB 敬拜", null, 15, 58, ["a9VaSXZmmAM"]],
+["仍然相信祢", "高佩玲、Yin Yeung", "HKACM", null, 14, 39, ["VzmM9I0KqUM"]]
 ];
