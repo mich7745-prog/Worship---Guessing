@@ -15,6 +15,7 @@ window.Common = {
   async connect() {
     const c = window.FIREBASE_CONFIG;
     if (!c) throw new Error('還沒設定 Firebase，請先完成 config.js。');
+    if (!c.databaseURL) throw new Error('多人房間還沒啟用：config.js 缺少 databaseURL。');
     if (!firebase.apps.length) {
       firebase.initializeApp(c);
       if (c.emulator) { firebase.auth().useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); firebase.database().useEmulator('127.0.0.1', 9000); }
