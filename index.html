@@ -22,7 +22,7 @@ main>*,#game>*{grid-column:1/-1}#game{display:contents}
 #scene{position:absolute;inset:0;width:100%;height:100%}#sun{transform-origin:462px 212px}
 .play #sun{animation:g 2.4s ease-in-out infinite alternate}@keyframes g{to{transform:scale(1.22)}}
 @media(prefers-reduced-motion:reduce){.play #sun{animation:none}}
-#label{position:absolute;left:6%;top:9%;width:60%;font-size:26px;font-weight:700;line-height:1.2}#label small{display:block;font-size:16px;font-weight:500;margin-top:4px}
+#label{position:absolute;left:6%;top:9%;width:60%;font-size:26px;font-weight:700;line-height:1.2}#label small{display:block;font-size:16px;font-weight:500;margin-top:4px}#label em{display:block;font-style:normal;color:#fbdc9b;font-size:24px;margin-top:6px}
 #game>#ctl{grid-column:2}#ctl .row{margin:0 0 10px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
 #peekA{margin:0;padding:8px 12px;background:var(--soft);border-radius:8px;font-weight:600}
@@ -68,7 +68,7 @@ main>*,#game>*{grid-column:1/-1}#game{display:contents}
 <section id="game">
  <div id="ctl">
  <div class="row"><button id="intro">播前奏（3 分）</button><button id="verse"></button><button id="chorus"></button><button id="stop" class="alt">暫停</button><button id="reveal" class="alt">公布答案</button><button id="next" class="hot">下一首</button></div>
- <div class="row"><label class="s"><input id="peek" type="checkbox"> 主持人看答案（投影時大家也會看到）</label></div><p id="peekA" hidden></p>
+ <div class="row"><label class="s"><input id="peek" type="checkbox"> 主持人看答案（投影時大家也會看到）</label><label class="s"><input id="hint" type="checkbox"> 提示歌名字數</label></div><p id="peekA" hidden></p>
  <div id="answer" hidden><h2 id="aTitle"></h2><p id="aWin"></p><p id="aSinger"></p><p id="aAsk"></p></div>
  </div>
  <div id="teams"></div>
@@ -162,7 +162,12 @@ const ok=s=>s.vid&&s.title,full=s=>ok(s)&&s.v!==null&&s.c!==null&&!s.bad,can=s=>
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const start=()=>{halt();if(room){order=shuffle(S.songs.filter(can));at=0;phase='idle';game=Date.now();draw();return push({answers:null,tries:null,results:null,starts:null})}order=shuffle(S.songs.filter(can));at=0;phase='idle';draw();prep()};
 const pts=()=>phase==='intro'?3:phase==='verse'?2:phase==='chorus'?1:0;
-const label=(a,b)=>{const s=document.createElement('small');s.textContent=b;$('label').replaceChildren(a,s)};
+const label=(a,b,c)=>{const s=document.createElement('small'),e=document.createElement('em');s.textContent=b;e.textContent=c||'';$('label').replaceChildren(a,s,...(c?[e]:[]))};
+// 歌名字數：標點、空格和括號裡的副標不算；中英並列時只算中文
+const hintOf=s=>{const t=s.title.replace(/[（(].*?[）)]/g,''),p=t.split(/[/／]/),x=p.find(y=>/\p{Script=Han}/u.test(y))||p[0],
+ h=(x.match(/\p{Script=Han}/gu)||[]).length,w=x.match(/[A-Za-z0-9'’]+/g)||[];
+ return [h?`${h} 個字`:'',w.length?(!h&&w.length===1?`${w[0].length} 個英文字母`:`${w.length} 個英文單字`):''].filter(Boolean).join('＋')},
+ hint=()=>S.hint!==false&&song()?hintOf(song()):'';
 // 公布答案的大畫面：每題只跳出一次，關掉後可以看計分或改判
 let bigFor=null,won=null;
 const winText=()=>room?$('aWin').textContent:won?`${won.n} 答對了！+${won.p}`:'';
@@ -188,8 +193,8 @@ function draw(){
  else if(!s)label('全部猜完了！',room?'看看下面的排行榜':(()=>{const m=Math.max(...S.teams.map(t=>t.s));return S.teams.filter(t=>t.s===m).map(t=>t.n).join('、')+' 以 '+m+' 分領先'})());
  else if(prepping)label('準備歌曲中…','正在核對影片版本');
  else if(phase==='idle')label('準備好了嗎？','先聽前奏');
- else if(phase==='intro')label('前奏','猜對 +3 分');
- else if(phase==='verse')label('主歌','猜對 +2 分');else label('副歌','猜對 +1 分');
+ else if(phase==='intro')label('前奏','猜對 +3 分',hint()&&'歌名 '+hint());
+ else if(phase==='verse')label('主歌','猜對 +2 分',hint()&&'歌名 '+hint());else label('副歌','猜對 +1 分',hint()&&'歌名 '+hint());
  $('intro').disabled=!s||prepping||done||phase==='verse'||phase==='chorus'||(s.v!==null&&(s.i??s.v)<3);
  $('verse').textContent=(s&&s.v===null?'接著播到主歌':'播主歌')+'（2 分）';$('chorus').textContent=(s&&s.c===null?'接著播到副歌':'播副歌')+'（1 分）';
  $('verse').disabled=!s||prepping||done||phase==='chorus';$('chorus').disabled=!s||prepping||done;$('reveal').disabled=!s||done;$('stop').disabled=!s;$('next').disabled=!s;
@@ -238,6 +243,7 @@ $('addTeam').onclick=()=>{const L=$('who').value.split(/[，,、;；]/).map(x=>x
  $('who').value='';save();draw();if(L.length)$('who').focus()};
 $('who').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('addTeam').click()};
 $('peek').checked=false;$('peek').onchange=()=>draw();
+$('hint').checked=S.hint!==false;$('hint').onchange=()=>{S.hint=$('hint').checked;save();draw();if(PT[phase])push()};
 // --- setup
 const count=()=>{$('now').textContent=(cur?'正在聽：'+cur.title+'　':'')+`已設好 ${S.songs.filter(full).length} / ${S.songs.length} 首`};
 // 自己改過連結或時間後，就不再比對專輯版長度
@@ -279,7 +285,7 @@ $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
 // --- 多人房間
 const PT={intro:['前奏',3],verse:['主歌',2],chorus:['副歌',1]},TS=()=>firebase.database.ServerValue.TIMESTAMP;
 const keep=()=>{try{room?localStorage.setItem('guess-room',JSON.stringify({code,game,at,phase,order:order.map(s=>s.vid)})):localStorage.removeItem('guess-room')}catch{}};
-const st=()=>{const s=song(),live=!!PT[phase];return{game,round:at,phase:!s?'end':phase,key:s&&live?`${at}-${phase}`:null,...(s&&phase==='done'?{title:s.title,singer:s.singer,group:s.group}:{})}};
+const st=()=>{const s=song(),live=!!PT[phase];return{game,round:at,phase:!s?'end':phase,key:s&&live?`${at}-${phase}`:null,hint:s&&live?hint()||null:null,...(s&&phase==='done'?{title:s.title,singer:s.singer,group:s.group}:{})}};
 const fail=()=>say('房間沒有同步成功，請檢查網路後再按一次。');
 function push(extra={}){
  keep();if(phase==='idle')prep();if(!room)return;const x=st(),u={state:x,...extra};

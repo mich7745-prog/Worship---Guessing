@@ -13,6 +13,7 @@ button{border:0;background:#6b2140;color:#fff;font-weight:700}button:disabled{op
 :focus-visible{outline:3px solid #e9b44c;outline-offset:2px}
 #top{display:flex;justify-content:space-between;font-weight:700}
 #err{background:#b3261e;color:#fff;padding:10px 14px;border-radius:12px}
+#hint{font-size:26px;font-weight:700;color:#6b2140}
 /* 公布答案時放大跳出 */
 .done #h{font-size:clamp(44px,14vw,72px);animation:pop .6s cubic-bezier(.2,1.7,.4,1)}.done #p{font-size:20px;animation:up .6s .3s both}
 .win{background:#6b2140;color:#fff;border-color:#e9b44c}.win #h{color:#e9b44c}.win svg{fill:#e9b44c}
@@ -21,7 +22,7 @@ button{border:0;background:#6b2140;color:#fff;font-weight:700}button:disabled{op
 </style></head><body><main>
 <svg viewBox="0 0 16 24" height="34" fill="#6b2140" aria-hidden="true"><path d="M6 0h4v6h6v4h-6v14H6V10H0V6h6z"/></svg>
 <div id="top"><span id="who"></span><span id="score"></span></div>
-<h1 id="h">連線中…</h1><p id="p"></p>
+<h1 id="h">連線中…</h1><p id="p"></p><p id="hint" hidden></p>
 <form id="join" hidden><input id="code" inputmode="numeric" maxlength="4" placeholder="房間號碼（4 位數）" aria-label="房間號碼"><input id="name" maxlength="12" placeholder="你的暱稱" aria-label="你的暱稱"><button>加入</button></form>
 <form id="ans" hidden><input id="text" maxlength="40" placeholder="歌名" aria-label="歌名" autocomplete="off" autocapitalize="off" spellcheck="false"><button>送出</button></form>
 <p id="err" role="alert" hidden></p></main>
@@ -35,6 +36,7 @@ const L={intro:['前奏',3],verse:['主歌',2],chorus:['副歌',1]};
 function draw(){
  const inRoom=!!names[uid],fin=inRoom&&state?.phase==='done';
  document.body.classList.toggle('done',fin);document.body.classList.toggle('win',fin&&!!results[state.round]?.[uid]);
+ $('hint').hidden=!inRoom||!state?.hint;$('hint').textContent=state?.hint?'提示：歌名有 '+state.hint:'';
  $('join').hidden=inRoom;$('ans').hidden=true;
  $('who').textContent=inRoom?names[uid]:'';
  const r=Common.rank(names,results),i=r.findIndex(x=>x.u===uid);
