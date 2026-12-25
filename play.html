@@ -30,7 +30,7 @@ button{border:0;background:#6b2140;color:#fff;font-weight:700}button:disabled{op
 <script>{
 const $=i=>document.getElementById(i),show=(h,p='')=>{$('h').textContent=h;$('p').textContent=p};
 const err=t=>{$('err').textContent=t;$('err').hidden=!t};
-let db,uid,room,names={},results={},state,seen=false,mine={},shown=null,offs=[],online=true;
+let db,uid,room,names={},results={},state,seen=false,pend=null,wrong=null,sending=false,ansKey=null,ansOff=()=>{},shown=null,offs=[],online=true;
 const L={intro:['前奏',3],verse:['主歌',2],chorus:['副歌',1]};
 function draw(){
  const inRoom=!!names[uid],fin=inRoom&&state?.phase==='done';
@@ -46,25 +46,31 @@ function draw(){
  if(state.phase==='grading')return show('時間到','正在對答案…');
  if(state.phase==='done'){const w=results[state.round]?.[uid];return show(state.title,`${state.singer?'主唱：'+state.singer+(state.group?'（'+state.group+'）':''):'演唱：'+(state.group||'未填寫')}。${w?'你答對了，+'+w.p+' 分！':(n=>n.length?n.join('、')+' 答對了。':'這題沒有人答對。')(Object.keys(results[state.round]||{}).map(u=>names[u]).filter(Boolean))}${place}`)}
  const [n,pt]=L[state.phase]||['',0];
- if(mine[state.key])return show('已送出：'+mine[state.key],'還沒有人答對的話，下一段可以再猜一次。');
- const prev=Object.keys(mine).filter(k=>k.startsWith(state.round+'-')).map(k=>mine[k]).pop();
- show(`${n}，猜對 +${pt} 分`,prev?`你剛才猜「${prev}」。不用重複送，想換答案再填。`:'這是哪一首歌？');
+ if(pend!==null)show('已送出：'+pend,'正在對答案…');
+ else if(wrong!==null)show(`「${wrong}」不對`,`再猜一次！${n}猜對 +${pt} 分，可以一直猜。`);
+ else show(`${n}，猜對 +${pt} 分`,'這是哪一首歌？可以一直猜，猜到對為止。');
  $('ans').hidden=false;
  if(shown!==state.key){shown=state.key;$('text').value=''}
 }
+// 主持端會把猜錯的答案拿掉，拿掉後就能再猜
+function listen(k){
+ if(ansKey===k)return;ansOff();ansOff=()=>{};pend=wrong=null;ansKey=k;if(!k)return;
+ const q=room.child(`answers/${k}/${uid}`),cb=q.on('value',s=>{const v=s.val();if(v)pend=v.t;else if(pend!==null){if(!sending)wrong=pend;pend=null}draw()},()=>{});
+ ansOff=()=>q.off('value',cb)}
 function watch(code){
+ listen(null);
  offs.forEach(f=>f());offs=[];room=db.ref('rooms/'+code);state=undefined;seen=false;
  const on=(p,f)=>{const q=room.child(p);const cb=q.on('value',s=>{f(s.val());draw()},()=>err('連線被拒絕，請重新整理。'));offs.push(()=>q.off('value',cb))};
  on('names',v=>names=v||{});on('results',v=>results=v||{});
- on('state',v=>{if(state&&v&&v.game!==state.game){mine={};shown=null}state=v;if(v)seen=true;
-  if(v?.key&&!(v.key in mine)){const k=v.key,rm=room;rm.child(`answers/${k}/${uid}`).get().then(s=>{if(s.exists()&&rm===room&&state?.key===k){mine[k]=s.val().t;draw()}}).catch(()=>{})}});
+ on('state',v=>{if(state&&v&&v.game!==state.game){listen(null);shown=null}state=v;if(v)seen=true;listen(v?.key||null)});
 }
 $('join').onsubmit=async e=>{e.preventDefault();err('');const c=$('code').value.trim(),n=$('name').value.trim();
  if(!/^\d{4}$/.test(c))return err('房間號碼是 4 位數字。');if(!n)return err('請填暱稱。');
  try{await db.ref(`rooms/${c}/names/${uid}`).set(n);try{localStorage.setItem('guess-name',n)}catch{}watch(c)}catch{err('找不到這個房間，請再看一次號碼。')}};
-$('ans').onsubmit=async e=>{e.preventDefault();err('');const t=$('text').value.trim(),k=state?.key,b=$('ans').querySelector('button');if(!t||!k)return;
+$('ans').onsubmit=async e=>{e.preventDefault();err('');const t=$('text').value.trim(),k=state?.key,b=$('ans').querySelector('button');$('text').focus();if(!t||!k||sending||pend!==null)return;
  if(!online)return err('網路斷線了，連回來後再送一次。');
- b.disabled=true;try{await room.child(`answers/${k}/${uid}`).set({t,at:firebase.database.ServerValue.TIMESTAMP});mine[k]=t}catch{err('沒有送出去，這一段可能已經結束了。')}b.disabled=false;draw()};
+ sending=true;$('text').value='';
+ try{await room.child(`answers/${k}/${uid}`).set({t,at:firebase.database.ServerValue.TIMESTAMP});sending=false;if(ansKey===k&&pend===null)wrong=t}catch{sending=false;pend=null;if(ansKey===k&&!$('text').value)$('text').value=t;err('沒有送出去，這一段可能已經結束了。')}draw()};
 (async()=>{try{
  ({db,uid}=await Common.connect());
  let was=false;db.ref('.info/connected').on('value',s=>{online=s.val();if(online){if(was)err('');was=true}else if(was)err('網路斷線，正在重新連線…')});

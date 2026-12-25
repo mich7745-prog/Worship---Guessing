@@ -1,9 +1,10 @@
 // 主持畫面和手機畫面共用
 window.Common = {
-  // 忽略標點、空格、大小寫，以及「祢／你」這類異體字
+  // 忽略標點、空格、大小寫、繁簡，以及「祢／你」這類異體字
   norm(s) {
     return String(s).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
-      .replace(/[祢袮妳您]/g, '你').replace(/[祂她]/g, '他').replace(/裏/g, '裡').replace(/臺/g, '台').replace(/甚麼/g, '什麼');
+      .replace(/[祢袮妳您]/g, '你').replace(/[祂她]/g, '他').replace(/裏/g, '裡').replace(/臺/g, '台').replace(/甚麼/g, '什麼').replace(/着/g, '著')
+      .replace(/[^\x00-\x7f]/g, c => window.T2S?.[c] || c);
   },
   // 分數高的在前，同分比平均作答時間
   rank(names, results) {
